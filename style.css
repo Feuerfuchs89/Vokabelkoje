@@ -608,3 +608,8 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 @media (prefers-reduced-motion:reduce){.dlg-wait i{animation:none;transform:scaleX(1);opacity:.4}}
 .dlg-pick{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
 .dlg-pick:first-of-type{border-top:0}
+.dlg-report h3{margin:14px 0 6px;font-size:1rem}
+.dlg-score{display:flex;gap:14px;align-items:center;margin:6px 0}
+.dlg-score .clock{font-size:2.4rem;font-weight:800;line-height:1;white-space:nowrap;flex-shrink:0}
+.dlg-rep-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.dlg-rep-row .wm{margin:0 0 2px}

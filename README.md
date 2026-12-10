@@ -227,6 +227,9 @@ kunna/vilja, Verneinung, Inversion, Essen und Trinken, danken, Zahlen – je mit
   **Leise** – nach jedem Satz eine kurze Pause zum Mitsprechen oder Wiederholen im Kopf, dann geht es von selbst weiter. „Weiter“ geht immer,
   bei blockiertem Mikrofon oder ohne Netz schaltet die App von selbst auf leise. Ein ganzer Durchgang hakt den Schritt ab, gesperrt wird nichts.
   „Text verdecken“ trainiert das Hören: Der Satz wird erst nach dem Nachsprechen sichtbar.
+- **Auswertung** nach Rollenspiel und lautem Nachsprechen: Durchschnitt, wie viele Sätze gut waren (ab 70 %), übersprungene und vorgesagte
+  Sätze, die schwächsten Sätze mit markierten Wörtern zum Anhören, „Wörter zum Üben“ und ein Knopf, um nur die schwachen Sätze nachzusprechen.
+  Letztes und bestes Ergebnis stehen am Dialog in der Etappe. Auch bei „Stopp“ gibt es eine Auswertung bis dahin.
 - Dialoge mit vielen Rollen: Jede Rolle bekommt eine eigene Stimme (mit Gemini bis zu 8 weibliche und 8 männliche), ein Erzähler eine eigene
   Erzählerstimme, gemeinsame Zeilen wie „Frank och Johan“ spricht die Stimme des ersten Namens.
 - Eigene Dialoge zum Mithören und als Rollenspiel liegen auch unter *Dialog vorlesen*. Den Original-Dialog aus dem Buch fotografierst du in der

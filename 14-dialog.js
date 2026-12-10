@@ -49,7 +49,30 @@ function dlgEdit(){const d=dlgCur();if(!d)return;stopDlg();view.G={mode:'edit',i
 
 function stopDlg(){const G=view.G;if(G){G.tok=(G.tok||0)+1;G.playing=false;G.turn=null;if(G.echo)clearTimeout(G.echo.timer);G.echo=null}stopSpeak();stopListen()}
 function dlgPlay(from){const G=view.G,d=dlgCur();if(!d)return;stopDlg();G.playing=true;dlgStep(from||0,G.tok,G)}
+/* Auswertung: pro Zeile bestes Ergebnis, Versuche, vorgesagt, übersprungen oder leise geübt */
+const dlgLog=(G,i)=>(G.log=G.log||{})[i]||(G.log[i]={tries:0});
+function dlgRec(G,i,M,heard){const r=dlgLog(G,i);r.tries++;if(r.score==null||M.score>=r.score){r.score=M.score;r.M=M;r.heard=heard}r.skipped=false;r.quiet=false}
+function dlgSettle(G,i){const r=dlgLog(G,i);if(r.score!=null)return;if(G.how==='shadow'&&!G.loud||G.how==='role'&&!MIC_OK)r.quiet=true;else r.skipped=true}
+function dlgReport(G,partial){const d=dlgCur(),rows=Object.keys(G.log||{}).map(Number).sort((a,b)=>a-b).map(i=>({i,...G.log[i]})),spoken=rows.filter(r=>r.score!=null);
+ const avg=spoken.length?spoken.reduce((a,r)=>a+r.score,0)/spoken.length:null,miss={};
+ spoken.forEach(r=>r.M.words.forEach(w=>{if(!w.ok){const k=plain(norm(w.w));if(k&&!miss[k])miss[k]=w.w.replace(/[.,!?;:"“”„«»()…–]/g,'')}}));
+ const prevBest=d.stats&&d.stats.best!=null?d.stats.best:null;
+ if(avg!=null&&!G.only&&!partial){d.stats={last:avg,best:Math.max(avg,prevBest||0),at:now(),how:G.how};d.upd=now();save()}
+ return {partial,rows,avg,prevBest,good:spoken.filter(r=>r.score>=.7).length,spoken:spoken.length,skipped:rows.filter(r=>r.skipped).length,prompted:rows.filter(r=>r.prompted).length,
+  quiet:rows.filter(r=>r.quiet).length,words:Object.values(miss).filter(Boolean).slice(0,10),weak:rows.filter(r=>r.skipped||r.score!=null&&r.score<.7).map(r=>r.i)}}
+function dlgReportHtml(R,d){const pct=x=>Math.round(x*100)+' %';
+ const verdict=R.avg==null?`Leise geübt: ${R.quiet} ${R.quiet===1?'Satz':'Sätze'} nachgesprochen. Für eine Auswertung der Aussprache wähle beim nächsten Mal „Laut“ oder das Rollenspiel mit Mikrofon.`
+  :R.avg>=.85?'Sehr gut – das sitzt!':R.avg>=.7?'Gut! Ein paar Wörter brauchen noch Übung.':R.avg>=.5?'Ordentlich. Nimm dir die markierten Sätze noch einmal vor.':'Dranbleiben! Hör dir die Sätze ein paar Mal an und sprich sie dann noch einmal.';
+ const list=R.rows.filter(r=>r.skipped||r.score!=null&&r.score<1).sort((a,b)=>(a.score==null?-1:a.score)-(b.score==null?-1:b.score));
+ const info=[R.avg!=null&&R.prevBest!=null?`Bisher bestes Ergebnis: ${pct(R.prevBest)}${R.avg>R.prevBest+.004?' – neuer Rekord! 🎉':''}`:'',R.skipped?`${R.skipped} übersprungen`:'',R.prompted?`${R.prompted}× vorgesagt`:'',R.quiet&&R.avg!=null?`${R.quiet} leise geübt`:''].filter(Boolean).join(' · ');
+ return `<section class="panel dlg-report" aria-live="polite"><div class="row-between"><h2>Auswertung${R.partial?' (abgebrochen)':''}</h2><button class="linkbtn" data-act="dlg-rep-close">Schließen</button></div>
+ ${R.avg!=null?`<div class="dlg-score"><span class="clock">${pct(R.avg)}</span><span>im Schnitt verstanden<br><b>${R.good} von ${R.spoken}</b> ${R.spoken===1?'Satz':'Sätzen'} gut (ab 70 %)</span></div>`:''}
+ <p>${verdict}</p>${info?`<p class="hint">${info}</p>`:''}
+ ${list.length?`<h3>Diese Sätze nochmal üben</h3><div>${list.map(r=>`<div class="dlg-rep-row"><div>${r.M?wordLine(r.M,d.lang):`<p class="wm">${esc(d.lines[r.i].t)}</p>`}<span class="hint">${esc(d.lines[r.i].sp)} · ${r.score!=null?pct(r.score)+(r.tries>1?` · ${r.tries} Versuche`:''):'übersprungen'}${r.prompted?' · vorgesagt':''}</span></div><button class="say" data-act="dlg-rep-say" data-i="${r.i}" aria-label="Satz anhören">${ICON.say}</button></div>`).join('')}</div>`:''}
+ ${R.words.length?`<h3>Wörter zum Üben</h3><div class="chips">${R.words.map(w=>`<button class="chip" data-act="dlg-rep-word" data-w="${esc(w)}">${esc(w)} 🔊</button>`).join('')}</div>`:''}
+ <div class="btn-row">${R.weak.length?`<button class="btn primary" data-act="dlg-rep-weak">Schwache Sätze nachsprechen (${R.weak.length})</button>`:''}<button class="btn" data-act="dlg-play">Nochmal von vorn</button></div></section>`}
 function dlgStep(i,tok,G){if(view.G!==G||G.tok!==tok)return;const d=dlgCur();
+ if(G.only&&i<d.lines.length&&!G.only.includes(i))return dlgStep(i+1,tok,G);
  if(i>=d.lines.length){G.playing=false;G.cur=-1;G.turn=null;G.echo=null;dlgDone(G);render();return}
  G.cur=i;const L=d.lines[i];
  if(G.how==='role'&&G.me&&L.sp===G.me){G.turn={i,res:null,listening:false};render();dlgScroll();dlgPrefetch(d,i+1);if(MIC_OK)dlgListen(tok,G);return}
@@ -62,21 +85,23 @@ function dlgEchoWait(tok,G){const E=G.echo;if(!E)return;const L=dlgCur().lines[E
  E.timer=setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.echo===E)dlgEchoNext()},E.ms);render();dlgScroll()}
 function dlgEchoListen(tok,G){const E=G.echo;if(!E)return;const d=dlgCur(),L=d.lines[E.i];clearTimeout(E.timer);stopListen();E.listening=true;E.res=null;render();dlgScroll();
  listen(d.lang,{quiet:true,onFinal:alts=>{if(view.G!==G||G.tok!==tok||G.echo!==E)return;
-   const best=alts.map(a=>({a,M:wordMatch(L.t,a)})).sort((x,y)=>y.M.score-x.M.score)[0];E.res={M:best.M,heard:best.a,ok:best.M.score>=.7};E.listening=false;G.shown[E.i]=true;render();
+   const best=alts.map(a=>({a,M:wordMatch(L.t,a)})).sort((x,y)=>y.M.score-x.M.score)[0];E.res={M:best.M,heard:best.a,ok:best.M.score>=.7};dlgRec(G,E.i,best.M,best.a);E.listening=false;G.shown[E.i]=true;render();
    if(E.res.ok)E.timer=setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.echo===E)dlgEchoNext()},1300)},
   onNone:fatal=>{if(view.G!==G||G.tok!==tok||G.echo!==E)return;E.listening=false;
    if(fatal){G.loud=false;toast('Mikrofon geht gerade nicht – weiter im Leise-Modus.');dlgEchoWait(tok,G)}else render()}})}
-function dlgEchoNext(){const G=view.G;if(!G||!G.echo)return;const i=G.echo.i,d=dlgCur();clearTimeout(G.echo.timer);stopListen();G.shown[i]=true;G.echo=null;logAnswer();
+function dlgEchoNext(){const G=view.G;if(!G||!G.echo)return;const i=G.echo.i,d=dlgCur();dlgSettle(G,i);clearTimeout(G.echo.timer);stopListen();G.shown[i]=true;G.echo=null;logAnswer();
  setTimeout(()=>dlgStep(i+1,G.tok,G),d.lines[i].br?700:250)}
 // Ganzer Durchgang mit Nachsprechen oder Rollenspiel aus einer Etappe heraus = Schritt erledigt
-function dlgDone(G){save();if(!G.ret||!(G.how==='shadow'||G.how==='role'&&G.me))return;const c=getCourse(G.ret.id),u=unitOf(c,G.ret.uid);
+function dlgDone(G){save();const practiced=G.how==='shadow'||G.how==='role'&&G.me;
+ if(practiced&&G.log&&Object.keys(G.log).length){G.report=dlgReport(G,false);setTimeout(()=>{const el=document.querySelector('.dlg-report');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},60)}
+ if(G.only)return;if(!G.ret||!practiced)return;const c=getCourse(G.ret.id),u=unitOf(c,G.ret.uid);
  if(u&&!u.shadowed){u.shadowed=true;c.upd=now();save();toast('Dialog geschafft – Schritt erledigt ✓')}else toast('Dialog geschafft ✓')}
-function dlgNext(){const G=view.G;if(!G||!G.turn)return;const i=G.turn.i,d=dlgCur();G.shown[i]=true;stopListen();G.turn=null;
+function dlgNext(){const G=view.G;if(!G||!G.turn)return;const i=G.turn.i,d=dlgCur();dlgSettle(G,i);G.shown[i]=true;stopListen();G.turn=null;
  setTimeout(()=>dlgStep(i+1,G.tok,G),d.lines[i].br?700:250)}
 function dlgListen(tok,G){const d=dlgCur(),L=d.lines[G.turn.i];G.turn.listening=true;render();
  listen(d.lang,{quiet:true,onFinal:alts=>{if(view.G!==G||G.tok!==tok||!G.turn)return;
    const best=alts.map(a=>({a,M:wordMatch(L.t,a)})).sort((x,y)=>y.M.score-x.M.score)[0];const ok=best.M.score>=.7;
-   G.turn.res={M:best.M,heard:best.a,ok};G.turn.listening=false;G.shown[G.turn.i]=true;logAnswer();save();render();
+   G.turn.res={M:best.M,heard:best.a,ok};dlgRec(G,G.turn.i,best.M,best.a);G.turn.listening=false;G.shown[G.turn.i]=true;logAnswer();save();render();
    if(ok)setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.turn&&G.turn.res)dlgNext()},1500)},
   onNone:()=>{if(view.G!==G||G.tok!==tok||!G.turn)return;G.turn.listening=false;render()}})}
 function dlgScroll(){const el=document.querySelector('.dlg-line.cur');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
@@ -170,6 +195,8 @@ function vDialog(){const G=view.G;let h='';
  ${G.how==='role'?`<div class="dlg-role"><label class="fld"><span>Ich spreche</span><select data-dlg="me"><option value="">– Rolle wählen –</option>${names.map(n=>`<option ${G.me===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
   ${G.me?`<button class="chip ${G.hide?'on':''}" data-act="dlg-hide" aria-pressed="${G.hide}">Meinen Text verdecken</button>`:''}</div>
  ${G.me&&!MIC_OK?'<p class="hint">Sprich deine Zeile laut oder leise und tippe dann auf „Weiter“.</p>':''}`:''}
+ ${G.report?dlgReportHtml(G.report,d):''}
+ ${G.only&&G.playing?`<p class="hint">Du übst gerade nur die ${G.only.length} schwachen Sätze.</p>`:''}
  <div class="dlg" lang="${short(d.lang)}">${d.lines.map((l,i)=>{const mine=G.how==='role'&&G.me&&l.sp===G.me,EC=G.echo&&G.echo.i===i?G.echo:null,hid=G.hide&&(mine||G.how==='shadow'&&!dlgNarr(l.sp))&&!G.shown[i]&&!(T&&T.i===i&&T.res);
   return `<div class="dlg-line${G.cur===i?' cur':''}${mine?' me':''}${l.br?' br':''}" style="--sc:${col(l.sp)}" data-act="dlg-line" data-i="${i}" role="button" tabindex="0" aria-label="${esc(l.sp)}: ${hid?'verdeckt':esc(l.t)}">
    <span class="dlg-name">${esc(l.sp)}${mine?' (du)':''}</span><span class="dlg-t${hid?' hid':''}">${T&&T.i===i&&T.res?wordLine(T.res.M,d.lang):EC&&EC.res?wordLine(EC.res.M,d.lang):esc(l.t)}</span>${G.showDe&&l.de?`<span class="dlg-de" lang="de">${esc(l.de)}</span>`:''}
@@ -192,8 +219,12 @@ Object.assign(acts,{
  'dlg-save':()=>dlgSaveEdit(),
  'dlg-del':()=>{const G=view.G;if(!confirm('Diesen Dialog löschen?'))return;db.dialogs=(db.dialogs||[]).filter(x=>x.id!==G.id);db.deleted[G.id]=now();save();go('dialog',{G:{mode:'list',lang:G.lang}})},
  'dlg-cam':()=>dlgCam.click(),'dlg-pick':()=>dlgPick.click(),
- 'dlg-play':()=>{const G=view.G;G.shown={};dlgPlay(0)},
- 'dlg-stop':()=>{stopDlg();view.G.cur=-1;render()},
+ 'dlg-play':()=>{const G=view.G;G.shown={};G.log={};G.report=null;G.only=null;dlgPlay(0)},
+ 'dlg-stop':()=>{const G=view.G;stopDlg();G.cur=-1;if(G.how!=='listen'&&G.log&&Object.values(G.log).some(r=>r.score!=null))G.report=dlgReport(G,true);render()},
+ 'dlg-rep-close':()=>{view.G.report=null;render()},
+ 'dlg-rep-say':b=>{const d=dlgCur();stopDlg();dlgSay(d,d.lines[+b.dataset.i],null,false)},
+ 'dlg-rep-word':b=>{const d=dlgCur();stopDlg();speak(b.dataset.w,d.lang,null,true)},
+ 'dlg-rep-weak':()=>{const G=view.G,R=G.report;if(!R||!R.weak.length)return;G.only=R.weak.slice();G.how='shadow';G.report=null;G.log={};G.shown={};dlgPlay(G.only[0])},
  'dlg-slow':()=>{view.G.slow=!view.G.slow;render()},
  'dlg-de':()=>{view.G.showDe=!view.G.showDe;render()},
  'dlg-tr':()=>dlgTranslate(),
@@ -210,7 +241,7 @@ Object.assign(acts,{
  'dlg-echo-again':()=>{const G=view.G,d=dlgCur(),E=G.echo;if(!E)return;clearTimeout(E.timer);stopListen();E.listening=false;E.ms=0;E.res=null;render();const tok=G.tok;
   dlgSay(d,d.lines[E.i],()=>{if(view.G===G&&G.tok===tok&&G.echo===E){if(G.loud&&MIC_OK)dlgEchoListen(tok,G);else dlgEchoWait(tok,G)}},G.slow)},
  'dlg-mic':()=>{const G=view.G;if(G.turn){G.turn.res=null;dlgListen(G.tok,G)}},
- 'dlg-prompt':()=>{const G=view.G,d=dlgCur();if(!G.turn)return;stopListen();G.turn.listening=false;G.shown[G.turn.i]=true;render();
+ 'dlg-prompt':()=>{const G=view.G,d=dlgCur();if(!G.turn)return;dlgLog(G,G.turn.i).prompted=true;stopListen();G.turn.listening=false;G.shown[G.turn.i]=true;render();
   const tok=G.tok;dlgSay(d,d.lines[G.turn.i],()=>{if(view.G===G&&G.tok===tok&&G.turn&&MIC_OK&&!G.turn.res)dlgListen(tok,G)},G.slow)},
  'dlg-g':b=>{const d=dlgCur(),s=d.sp[b.dataset.sp];if(!s||s.g===b.dataset.g)return;s.g=b.dataset.g;
   const used=new Set(Object.entries(d.sp).filter(([n])=>n!==b.dataset.sp).map(([,x])=>x.gv)),pool=s.g==='w'?GEM_F:GEM_M;s.gv=pool.find(v=>!used.has(v))||pool[0];
