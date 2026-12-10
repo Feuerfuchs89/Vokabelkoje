@@ -218,9 +218,17 @@ deinen Stand und das Ziel-Niveau (Standard: C2, jederzeit änderbar).
 ## Buchkurs Schwedisch
 
 Sobald Schwedisch eine Lernsprache ist, liegt unter *Seekarte* der Lernpfad **„Schwedisch nach Lehrbuch“**. Er folgt dem Lehrbuch Lektion für Lektion
-(zurzeit Lektion 1: begrüßen, vorstellen, Verben im Präsens, Länder und Sprachen, en/ett, Genitiv, Fragen – plus Lektionstest).
+(zurzeit Lektion 1: begrüßen, vorstellen, Verben im Präsens, Länder und Sprachen, en/ett, Genitiv, Fragen; Lektion 2: bestimmte Form,
+kunna/vilja, Verneinung, Inversion, Essen und Trinken, danken, Zahlen – je mit Lektionstest).
 - Jede Etappe hat eine Lektion mit Seitenangabe im Buch, Vokabeln aus der Ordlista, Grammatik-Übung und Abschluss-Check.
   **Übung und Check gehen ohne KI und offline** (feste Aufgaben, bei jedem Durchgang neu gemischt). Nur das Rollenspiel braucht die KI.
+- **Dialog: hören und nachsprechen** ist ein eigener, freiwilliger Schritt in den Etappen mit Dialog. Drei Arten: *Zuhören*, *Nachsprechen*
+  und *Rollenspiel*. Beim Nachsprechen gibt es zwei Modi: **Laut** – die App hört nach jedem Satz zu und zeigt, was sie verstanden hat;
+  **Leise** – nach jedem Satz eine kurze Pause zum Mitsprechen oder Wiederholen im Kopf, dann geht es von selbst weiter. „Weiter“ geht immer,
+  bei blockiertem Mikrofon oder ohne Netz schaltet die App von selbst auf leise. Ein ganzer Durchgang hakt den Schritt ab, gesperrt wird nichts.
+  „Text verdecken“ trainiert das Hören: Der Satz wird erst nach dem Nachsprechen sichtbar.
+- Dialoge mit vielen Rollen: Jede Rolle bekommt eine eigene Stimme (mit Gemini bis zu 8 weibliche und 8 männliche), ein Erzähler eine eigene
+  Erzählerstimme, gemeinsame Zeilen wie „Frank och Johan“ spricht die Stimme des ersten Namens.
 - Eigene Dialoge zum Mithören und als Rollenspiel liegen auch unter *Dialog vorlesen*. Den Original-Dialog aus dem Buch fotografierst du in der
   Etappe einmal ab („Buchdialog abfotografieren“) – er bleibt in deinen Daten und ist danach mit der Etappe verknüpft.
 - Erklärungen, Übungen und Dialoge sind in eigenen Worten geschrieben, Texte aus dem Buch stehen nicht im Code (die App ist öffentlich).

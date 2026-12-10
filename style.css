@@ -601,3 +601,10 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 .dlg-vrow .chip{min-width:52px}
 .dlg-pitch{display:flex;align-items:center;gap:10px;font-size:.9rem}
 .dlg-pitch input{flex:1}
+.dlg-modes{margin:4px 0}
+.dlg-wait{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.dlg-wait i{display:block;height:100%;width:100%;background:var(--sc,var(--accent));transform-origin:left;animation:dlgwait linear forwards}
+@keyframes dlgwait{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.dlg-wait i{animation:none;transform:scaleX(1);opacity:.4}}
+.dlg-pick{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.dlg-pick:first-of-type{border-top:0}
