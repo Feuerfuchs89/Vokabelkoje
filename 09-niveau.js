@@ -64,7 +64,7 @@ function hookChart(){const wrap=$('#lv-chart');if(!wrap||!chartPts||!wrap.queryS
 /* ---------- Einstufungstest ---------- */
 function startCheck(lang){go('check',{lang,K:{stage:'intro',qs:null,ans:[],i:0,busy:false,err:'',fb:null}})}
 async function checkLoad(){const K=view.K,TL=langName(view.lang);K.busy=true;K.err='';render();
- try{const r=await ai(view.uref?unitCheckPrompt():`Erstelle einen Einstufungstest für ${TL} für einen deutschsprachigen Erwachsenen.
+ try{const BU=view.uref&&typeof bookUnit==='function'&&bookUnit(view.uref.id,view.uref.uid);const r=BU&&BU.check?BU.check:await ai(view.uref?unitCheckPrompt():`Erstelle einen Einstufungstest für ${TL} für einen deutschsprachigen Erwachsenen.
 Genau 20 Multiple-Choice-Fragen: für jede Stufe A1, A2, B1, B2 und C1 je 2 Grammatikfragen und 2 Wortschatzfragen, von leicht nach schwer sortiert.
 Grammatikfrage: ein Satz auf ${TL} mit einer Lücke ___ und 4 Antwortmöglichkeiten. Wortschatzfrage: passendes Wort im Satz oder Bedeutung eines Wortes, 4 Möglichkeiten.
 Jede Frage hat genau eine eindeutig richtige Antwort. Die Antwortmöglichkeiten sollen plausibel klingen. Satz und Antworten auf ${TL}.
@@ -85,10 +85,10 @@ function checkFinish(){if(view.uref)return unitCheckFinish();const K=view.K,qs=K
  addWeak(lang,K.weak.map(x=>({thema:x.thema,art:x.art==='v'?'wortschatz':'grammatik',beispiel:x.q.replace(/_{2,}/,x.opts[x.a])})));
  adoptLevel(lang);logAnswer(qs.length);db.fresh=false;save();K.stage='done'}
 function vCheck(){const K=view.K,lang=view.lang,TL=langName(lang),U=view.uref,UU=U&&unitOf(getCourse(U.id),U.uid),EX=UU&&UU.kind==='exam';let h=bar(U?(EX?'course':'unit'):'home',U?(EX?UU.title:'Abschluss-Check'):'Einstufungstest');
- if(U&&K.stage==='intro'){const u=UU;h+=EX?`<div class="form"><h1>${esc(u.title)}<span class="ai-tag">${aiName()}</span></h1><p>12 gemischte Fragen zu Grammatik und Wörtern aus dem ganzen Ordner ${u.lvl}. Ab 75 % hast du ${u.lvl} geschafft, der nächste Ordner öffnet sich, und das Ergebnis fließt in deine Lernkurve ein.</p>`:`<div class="form"><h1>Abschluss-Check<span class="ai-tag">${aiName()}</span></h1><p>10 Fragen zu „${esc(u?u.grammar:'')}“ und den Wörtern dieser Etappe. Ab 8 richtigen Antworten ist die nächste Etappe frei.</p>
-  <button class="btn primary wide" data-act="ck-go" ${K.busy?'disabled':''}>${K.busy?'KI stellt den Check zusammen …':'Check starten'}</button>${errHtml(K.err)}</div>`}
+ if(U&&K.stage==='intro'){const u=UU;h+=(EX&&u.ltest?`<div class="form"><h1>${esc(u.title)}</h1><p>12 gemischte Fragen zu Grammatik und Wörtern aus der ganzen Lektion. Ab 10 richtigen Antworten ist die Lektion geschafft.</p>`:EX?`<div class="form"><h1>${esc(u.title)}<span class="ai-tag">${aiName()}</span></h1><p>12 gemischte Fragen zu Grammatik und Wörtern aus dem ganzen Ordner ${u.lvl}. Ab 75 % hast du ${u.lvl} geschafft, der nächste Ordner öffnet sich, und das Ergebnis fließt in deine Lernkurve ein.</p>`:`<div class="form"><h1>Abschluss-Check${getCourse(U.id)&&getCourse(U.id).book?'':`<span class="ai-tag">${aiName()}</span>`}</h1><p>10 Fragen zu „${esc(u?u.grammar:'')}“ und den Wörtern dieser Etappe. Ab 8 richtigen Antworten ist die nächste Etappe frei.</p>`)+`
+  <button class="btn primary wide" data-act="ck-go" ${K.busy?'disabled':''}>${K.busy?'Der Check wird zusammengestellt …':EX?'Test starten':'Check starten'}</button>${errHtml(K.err)}</div>`}
  else if(U&&K.stage==='done'){h+=`<section class="summary"><span class="label">Abschluss-Check</span><div class="clock" style="font-size:3rem">${K.right} / ${K.qs.length}</div>
-  <p class="muted">${EX?(K.passed?`Glückwunsch, ${UU.lvl} ist geschafft!${K.unlocked?` Weiter geht es mit ${K.unlocked.lvl}.`:''}`:'Noch nicht ganz. Wiederhol die Etappen mit niedrigem Ergebnis und deine Baustellen, dann versuch es nochmal.'):K.passed?(K.unlocked?`Bestanden! ${K.unlocked.kind==='exam'?'Jetzt wartet der Stufentest.':`Etappe ${K.unlocked.n} „${esc(K.unlocked.title)}“ ist jetzt frei.`}`:'Bestanden!'):'Noch nicht ganz. Wiederhol die Wörter und die Grammatik und versuch es dann nochmal.'}</p>
+  <p class="muted">${EX?(K.passed?UU.ltest?`Glückwunsch, ${esc(UU.chapter||'die Lektion')} ist geschafft!`:`Glückwunsch, ${UU.lvl} ist geschafft!${K.unlocked?` Weiter geht es mit ${K.unlocked.lvl}.`:''}`:'Noch nicht ganz. Wiederhol die Etappen mit niedrigem Ergebnis und deine Baustellen, dann versuch es nochmal.'):K.passed?(K.unlocked?`Bestanden! ${K.unlocked.kind==='exam'?'Jetzt wartet der Stufentest.':`Etappe ${K.unlocked.n} „${esc(K.unlocked.title)}“ ist jetzt frei.`}`:'Bestanden!'):'Noch nicht ganz. Wiederhol die Wörter und die Grammatik und versuch es dann nochmal.'}</p>
   ${K.passed&&K.unlocked?`<button class="btn primary wide" data-act="unit" data-id="${U.id}" data-uid="${K.unlocked.id}">${K.unlocked.kind==='exam'?esc(K.unlocked.title)+' starten':`Weiter zu Etappe ${K.unlocked.n}`}</button>`:''}
   <button class="btn wide ${K.passed&&K.unlocked?'':'primary'}" data-act="back" data-to="${EX?'course':'unit'}">${EX?'Zum Lernpfad':'Zurück zur Etappe'}</button></section>`}
  else if(K.stage==='intro'){h+=`<div class="form"><h1>Einstufungstest ${TL}<span class="ai-tag">${aiName()}</span></h1>
@@ -127,12 +127,12 @@ function drillParse(r){const tasks=(Array.isArray(r&&r.aufgaben)?r.aufgaben:[]).
  return {regel:String(r.regel||''),beispiele:(Array.isArray(r.beispiele)?r.beispiele:[]).map(String),tasks}}
 async function drillGen(lang,w,quiet){const r=await (quiet?aiQuiet:ai)(drillPrompt(lang,w),{json:true,fresh:true,cacheKey:drillCacheKey(lang,w.topic)});return drillParse(r)}
 async function drillLoad(){const D=view.D,lang=view.lang,w=(D.k&&prof(lang).weak[D.k])||{topic:D.topic||''};D.stage='load';D.err='';D.slow=false;render();
- adoptLevel(lang);const key=drillKey(lang,w.topic);let data=stockTake(key);
+ adoptLevel(lang);const key=drillKey(lang,w.topic),BU=view.uref&&typeof bookUnit==='function'&&bookUnit(view.uref.id,view.uref.uid);let data=BU&&BU.drill?drillParse(BU.drill):stockTake(key);
  if(!data){const t=setTimeout(()=>{if(view.D===D&&D.stage==='load'&&!D.err){D.slow=true;render()}},8000);
   try{data=await drillGen(lang,w)}catch(e){if(D.stage==='load')D.err=e.message}clearTimeout(t)}
  if(data&&D.stage==='load'){D.data=data;D.stage='rule';D.i=0;D.ok=0;D.res=null}else if(data)stockPut(key,data); // schon mit älterer Übung gestartet: neue kommt in den Vorrat
  if(view.D===D)render();
- drillPrefetch(lang,w)}
+ if(!BU)drillPrefetch(lang,w)}
 // Gemini braucht lange: auf Wunsch die zuletzt erzeugte Übung zum Thema nehmen
 function drillOld(){const D=view.D,lang=view.lang;if(!D||D.stage!=='load')return;const w=(D.k&&prof(lang).weak[D.k])||{topic:D.topic||''};
  try{const v=aicGet(drillCacheKey(lang,w.topic));if(!v)return toast('Keine ältere Übung gespeichert');D.data=drillParse(v);D.stage='rule';D.i=0;D.ok=0;D.res=null;D.err='';render()}catch(e){toast('Die ältere Übung ist nicht mehr lesbar')}}

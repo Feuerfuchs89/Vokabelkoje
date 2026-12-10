@@ -9,7 +9,7 @@ const mkExam=(L,n)=>({id:uid(),n,kind:'exam',chapter:'Abschluss',title:`Stufente
 const startLevel=c=>c.from==='0'?'A1':c.from;
 function nextPlanLevel(c){if(!c.units.length)return startLevel(c);const hi=Math.max(...c.units.map(u=>LEVELS.indexOf(u.lvl)));const nx=hi+1;return nx<=LEVELS.indexOf(c.to)&&nx<LEVELS.length?LEVELS[nx]:null}
 const planning={};
-function maybeExtend(c){if(!c||planning[c.id])return;const left=c.units.filter(u=>u.status!=='done').length;if(left>3)return;const L=nextPlanLevel(c);if(!L)return;planLevel(c,L)}
+function maybeExtend(c){if(!c||c.book||planning[c.id])return;const left=c.units.filter(u=>u.status!=='done').length;if(left>3)return;const L=nextPlanLevel(c);if(!L)return;planLevel(c,L)}
 function levelPrompt(c,L,first){const TL=langName(c.lang);
  const before=c.units.filter(u=>u.kind!=='exam').map(u=>u.grammar).filter(Boolean);
  return `Plane den kompletten Ordner für Niveau ${L} eines ${TL}-Lernpfads für einen deutschsprachigen Erwachsenen.
@@ -59,16 +59,17 @@ async function courseCreate(){const N=view.N;
  N.busy=false;if(view.N===N)render()}
 const FOLDER='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.2h8.5A1.5 1.5 0 0 1 21 8.7V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 const FLAG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function unitRow(c,u){const lock=u.status==='locked';return `<li><button class="unit-row ${u.status} ${u.kind==='exam'?'exam':''}" data-act="unit" data-id="${c.id}" data-uid="${u.id}" ${lock?'disabled':''} aria-label="${u.kind==='exam'?esc(u.title):`Etappe ${u.n}: ${esc(u.title)}`}${lock?', noch gesperrt':u.status==='done'?', geschafft':''}"><span class="u-n">${u.status==='done'?'✓':u.kind==='exam'?FLAG:u.n}</span><span class="u-body"><b>${esc(u.title)}</b><span class="hint">${u.kind==='exam'?`Gemischte Fragen zum ganzen Ordner. Ab 75 % ist ${u.lvl} geschafft.`:`${esc(u.grammar)} · ${esc(u.field)}`}</span></span>${u.score!=null?`<span class="pill ${u.status==='done'?'m2':''}">${Math.round(u.score*100)} %</span>`:'<span></span>'}</button></li>`}
+function unitRow(c,u){const lock=u.status==='locked';return `<li><button class="unit-row ${u.status} ${u.kind==='exam'?'exam':''}" data-act="unit" data-id="${c.id}" data-uid="${u.id}" ${lock?'disabled':''} aria-label="${u.kind==='exam'?esc(u.title):`Etappe ${u.n}: ${esc(u.title)}`}${lock?', noch gesperrt':u.status==='done'?', geschafft':''}"><span class="u-n">${u.status==='done'?'✓':u.kind==='exam'?FLAG:u.n}</span><span class="u-body"><b>${esc(u.title)}</b><span class="hint">${u.ltest?'Gemischte Fragen zur ganzen Lektion. Ab 80 % geschafft.':u.kind==='exam'?`Gemischte Fragen zum ganzen Ordner. Ab 75 % ist ${u.lvl} geschafft.`:`${esc(u.grammar)} · ${esc(u.field)}`}</span></span>${u.score!=null?`<span class="pill ${u.status==='done'?'m2':''}">${Math.round(u.score*100)} %</span>`:'<span></span>'}</button></li>`}
 function vCourse(){const c=getCourse(view.id);if(!c)return go('home');maybeExtend(c);
  const cur=c.units.find(u=>u.status==='open'),allDone=c.units.length&&c.units.every(u=>u.status==='done');
  const s0=LEVELS.indexOf(c.units.length?c.units[0].lvl:startLevel(c)),e0=Math.max(LEVELS.indexOf(c.to),...c.units.map(u=>LEVELS.indexOf(u.lvl)));
  const nextL=nextPlanLevel(c),pl=planning[c.id];view.openLv=view.openLv||{};const mapMode=prefs.cview!=='list';
  const totalDone=c.units.filter(u=>u.status==='done'&&u.kind!=='exam').length;
  let h=bar('home','Lernpfad')+`<section class="set-head"><span class="label">Lernpfad · ${langName(c.lang)} · ${c.min} Min. am Tag</span><h1>${esc(c.title)}</h1>${c.goal?`<p class="muted">Ziel: ${esc(c.goal)}</p>`:''}
- <div class="row-between"><span class="hint">${totalDone} Etappen geschafft${cur?` · aktuell ${cur.lvl}`:''}</span><label class="check">Ziel-Niveau <select id="c-to" style="width:auto;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)">${LEVELS.map(l=>`<option ${c.to===l?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="row-between"><span class="hint">${totalDone} Etappen geschafft${cur?` · aktuell ${cur.lvl}`:''}</span>${c.book?'<span></span>':`<label class="check">Ziel-Niveau <select id="c-to" style="width:auto;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--surface)">${LEVELS.map(l=>`<option ${c.to===l?'selected':''}>${l}</option>`).join('')}</select></label>`}</div>
  <div class="row-between"><div class="chips" role="group" aria-label="Ansicht"><button class="chip ${mapMode?'on':''}" data-act="cview" data-v="map" aria-pressed="${mapMode}">Seekarte</button><button class="chip ${mapMode?'':'on'}" data-act="cview" data-v="list" aria-pressed="${!mapMode}">Ordner</button></div><button class="btn sm" data-act="logbook" data-id="${c.id}">Logbuch</button></div></section>`;
- if(allDone&&!nextL&&!pl)h+=`<div class="fb ok"><strong>Ziel ${c.to} erreicht!</strong><span>${c.to==='C2'?'Mehr geht nicht. Halte dein Niveau mit Gesprächen, Texten und dem Wiederholplan.':'Stark. Willst du weitermachen? Dann setz das Ziel eine Stufe höher, und die KI plant den nächsten Ordner.'}</span>${c.to!=='C2'?`<button class="btn sm primary" data-act="c-raise">Weiter bis ${LEVELS[LEVELS.indexOf(c.to)+1]}</button>`:''}</div>`;
+ if(allDone&&c.book)h+=`<div class="fb ok"><strong>Alle Lektionen geschafft!</strong><span>Die nächste Lektion aus dem Buch kommt dazu, sobald sie eingearbeitet ist. Bis dahin: fällige Wörter wiederholen und die Dialoge als Rollenspiel üben.</span></div>`;
+ else if(allDone&&!nextL&&!pl)h+=`<div class="fb ok"><strong>Ziel ${c.to} erreicht!</strong><span>${c.to==='C2'?'Mehr geht nicht. Halte dein Niveau mit Gesprächen, Texten und dem Wiederholplan.':'Stark. Willst du weitermachen? Dann setz das Ziel eine Stufe höher, und die KI plant den nächsten Ordner.'}</span>${c.to!=='C2'?`<button class="btn sm primary" data-act="c-raise">Weiter bis ${LEVELS[LEVELS.indexOf(c.to)+1]}</button>`:''}</div>`;
  let folders='',later='';
  for(let i=s0;i<=e0;i++){const L=LEVELS[i],us=c.units.filter(u=>u.lvl===L);
   if(!us.length){const isNext=L===nextL;
@@ -104,7 +105,7 @@ function unitApply(c,u,r){const cards=(Array.isArray(r&&r.karten)?r.karten:[]).f
 function unitPrefetch(c,u){if(!c||!u)return;
  if(!u.lesson)stockFill(unitKey(c,u),async()=>unitCheckRaw(await aiQuiet(unitPrompt(c,u),{json:true,fresh:true})));
  else{const nx=c.units.find(x=>x.n===u.n+1&&x.kind!=='exam'&&!x.lesson);if(nx)stockFill(unitKey(c,nx),async()=>unitCheckRaw(await aiQuiet(unitPrompt(c,nx),{json:true,fresh:true})))}
- if(u.grammar)drillPrefetch(c.lang,{topic:u.grammar})}
+ if(u.grammar&&!c.book)drillPrefetch(c.lang,{topic:u.grammar})}
 async function unitLoad(){const c=getCourse(view.id),u=unitOf(c,view.uid),U=view.U;if(!u||U.busy)return;U.busy=true;U.err='';render();
  try{let r=stockTake(unitKey(c,u));if(!r)r=unitCheckRaw(await ai(unitPrompt(c,u),{json:true,fresh:true}));unitApply(c,u,r)}
  catch(e){U.err=e.message}
@@ -116,10 +117,10 @@ function vUnit(){const c=getCourse(view.id),u=unitOf(c,view.uid),U=view.U;if(!u)
  const sit=s.cards.filter(k=>k.lv>=1).length,vocDone=s.cards.length>0&&sit/s.cards.length>=.8;
  const step=(n,done,title,body)=>`<li class="step ${done?'done':''}"><span class="u-n" aria-label="${done?'erledigt':'Schritt '+n}">${done?'✓':n}</span><div class="step-body"><b>${title}</b>${body}</div></li>`;
  h+=`<ol class="steps">
- ${step(1,u.lessonRead,'Lektion: '+esc(u.grammar),`<p>${esc(u.lesson.regel)}</p>${u.lesson.bsp.length?`<ul class="ex-list" lang="${short(TL)}">${u.lesson.bsp.map(x=>`<li><span class="row-between" style="flex-wrap:nowrap;align-items:flex-start"><span>${tapText(x.b,TL)}</span>${sayBtn(x.b,TL)}</span>${x.de?`<span class="hint" lang="de">${esc(x.de)}</span>`:''}</li>`).join('')}</ul>`:''}${u.lessonRead?'':'<button class="btn sm primary" data-act="u-read">Verstanden</button>'}`)}
+ ${step(1,u.lessonRead,'Lektion: '+esc(u.grammar),`<p>${esc(u.lesson.regel)}</p>${u.lesson.bsp.length?`<ul class="ex-list" lang="${short(TL)}">${u.lesson.bsp.map(x=>`<li><span class="row-between" style="flex-wrap:nowrap;align-items:flex-start"><span>${tapText(x.b,TL)}</span>${sayBtn(x.b,TL)}</span>${x.de?`<span class="hint" lang="de">${esc(x.de)}</span>`:''}</li>`).join('')}</ul>`:''}${typeof bookExtras==='function'?bookExtras(c,u):''}${u.lessonRead?'':'<button class="btn sm primary" data-act="u-read">Verstanden</button>'}`)}
  ${step(2,vocDone,'Wörter: '+esc(u.field),`<p class="hint">${sit} von ${s.cards.length} Wörtern sitzen.</p><div class="btn-row"><button class="btn ${u.lessonRead&&!vocDone?'primary':''}" data-act="u-learn">${vocDone?'Nochmal üben':sit?'Weiterlernen':'Wörter lernen'}</button><button class="btn" data-act="open" data-id="${s.id}">Alle Übungen</button></div>`)}
  ${step(3,u.drillOk,'Grammatik üben',`<p class="hint">Kurze Aufgaben zur Regel aus der Lektion. Ab 80 % ist der Schritt erledigt.</p><button class="btn ${vocDone&&!u.drillOk?'primary':''}" data-act="u-drill">Üben</button>`)}
- ${step(4,u.talked,'Im Gespräch anwenden',`<p class="hint">Rollenspiel: ${esc(u.situation||u.field)}. ${TALK_UNIT} kurze Nachrichten, dann Auswertung. Freiwillig, hilft aber sehr beim Behalten.</p><button class="btn" data-act="u-talk">Gespräch starten</button>`)}
+ ${c.book&&!aiOK()?'':step(4,u.talked,'Im Gespräch anwenden',`<p class="hint">Rollenspiel: ${esc(u.situation||u.field)}. ${TALK_UNIT} kurze Nachrichten, dann Auswertung. Freiwillig, hilft aber sehr beim Behalten.</p><button class="btn" data-act="u-talk">Gespräch starten</button>`)}
  ${step(5,u.status==='done','Abschluss-Check',`<p class="hint">${u.score!=null?`Letztes Ergebnis: ${Math.round(u.score*100)} %. `:''}10 Fragen zu Grammatik und Wörtern. Ab 80 % ist die nächste Etappe frei.</p><button class="btn ${vocDone&&u.drillOk&&u.status!=='done'?'primary':''}" data-act="u-check">Check starten</button>`)}
  </ol>`;
  const next=c.units.find(x=>x.n===u.n+1);
@@ -138,7 +139,7 @@ Antworte nur mit einem JSON-Array: [{"lvl":"${u.lvl}","art":"grammatik oder wort
 Genau 10 Multiple-Choice-Fragen: 5 zur Grammatik „${u.grammar}“ (ein Satz auf ${TL} mit einer Lücke ___ und 4 Möglichkeiten) und 5 zu diesen Wörtern (Bedeutung oder passendes Wort im Satz): ${s?s.cards.map(k=>k.t+' = '+k.d).join('; '):u.field}.
 Jede Frage hat genau eine eindeutig richtige Antwort. „thema“ ist ein kurzer deutscher Name des geprüften Themas.
 Antworte nur mit einem JSON-Array: [{"lvl":"${u.lvl}","art":"grammatik oder wortschatz","thema":"…","q":"…","opts":["…","…","…","…"],"a":0}]`}
-function unitCheckFinish(){const K=view.K,c=getCourse(view.uref.id),u=unitOf(c,view.uref.uid),exam=u&&u.kind==='exam';
+function unitCheckFinish(){const K=view.K,c=getCourse(view.uref.id),u=unitOf(c,view.uref.uid),exam=u&&u.kind==='exam'&&!u.ltest;
  const right=K.qs.filter((q,i)=>K.ans[i]===q.a).length;K.right=right;K.pct=right/K.qs.length;
  const seen=new Set();const wrong=K.qs.filter((x,i)=>K.ans[i]!==x.a&&x.thema&&x.art==='g').filter(x=>{const k=wkey(x.thema);if(seen.has(k))return false;seen.add(k);return true}).slice(0,exam?3:2);
  if(wrong.length&&K.pct<.9)addWeak(view.lang,wrong.map(x=>({thema:x.thema,art:'grammatik',beispiel:x.q.replace(/_{2,}/,x.opts[x.a])})));

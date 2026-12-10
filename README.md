@@ -215,12 +215,30 @@ deinen Stand und das Ziel-Niveau (Standard: C2, jederzeit änderbar).
 - **Wächst mit:** Wenn im aktuellen Ordner nur noch drei Etappen offen sind, plant die KI
   automatisch den nächsten Ordner, mit deinem Fortschritt und deinen Schwachstellen.
 
+## Buchkurs Schwedisch
+
+Sobald Schwedisch eine Lernsprache ist, liegt unter *Seekarte* der Lernpfad **„Schwedisch nach Lehrbuch“**. Er folgt dem Lehrbuch Lektion für Lektion
+(zurzeit Lektion 1: begrüßen, vorstellen, Verben im Präsens, Länder und Sprachen, en/ett, Genitiv, Fragen – plus Lektionstest).
+- Jede Etappe hat eine Lektion mit Seitenangabe im Buch, Vokabeln aus der Ordlista, Grammatik-Übung und Abschluss-Check.
+  **Übung und Check gehen ohne KI und offline** (feste Aufgaben, bei jedem Durchgang neu gemischt). Nur das Rollenspiel braucht die KI.
+- Eigene Dialoge zum Mithören und als Rollenspiel liegen auch unter *Dialog vorlesen*. Den Original-Dialog aus dem Buch fotografierst du in der
+  Etappe einmal ab („Buchdialog abfotografieren“) – er bleibt in deinen Daten und ist danach mit der Etappe verknüpft.
+- Erklärungen, Übungen und Dialoge sind in eigenen Worten geschrieben, Texte aus dem Buch stehen nicht im Code (die App ist öffentlich).
+- **Neue Lektion einarbeiten:** in `15-buch-schwedisch.js` einen weiteren Block an `BOOK_SV.lessons` anhängen und `BOOK_SV.v` hochzählen.
+  Beim nächsten Start kommen die neuen Etappen dazu, der bisherige Fortschritt bleibt.
+
 ## Werkzeugkiste und weitere Übungen
 
 - **Übersetzen & anhören** (Bereich *Sets*): jetzt auch mit **„Was ist das?“**: Foto machen, die Möwe benennt bis zu 3 Dinge darauf
   in der Lernsprache, mit Beispielsatz, Lautsprecher und „+ ins Set“.
 - **Seemannsgarn** (Bereich *Sets*): Die Möwe erzählt eine kurze Geschichte aus deinen gelernten Wörtern. Wörter antippen zum
   Nachschlagen, „Ganzen Text vorlesen“ zum Mithören, „Neues Garn spinnen“ für die nächste Geschichte. Offline bleibt die letzte erhalten.
+- **Dialog vorlesen** (Bereich *Sets*): Dialog aus dem Lehrbuch **abfotografieren** (mehrere Seiten gehen, mit Gemini) oder als
+  „Name: Text“ einfügen. Jede Rolle bekommt eine **eigene Stimme**: mit Gemini echte unterschiedliche Stimmen (weiblich/männlich, bleiben
+  gespeichert und klingen danach offline), sonst die Gerätestimmen, notfalls über die Tonhöhe unterschieden. „Alles abspielen“ markiert die
+  aktuelle Zeile, eine Zeile antippen spielt nur sie (zweimal kurz: langsam). **Rollenspiel:** Rolle wählen, die App hält bei deinen Zeilen an,
+  hört zu (Spracherkennung) und zeigt, welche Wörter verstanden wurden; „Meinen Text verdecken“ für Fortgeschrittene. Übersetzung auf Wunsch.
+  Dialoge werden pro Profil gespeichert und mit GitHub abgeglichen.
 - **Hördiktat** (in jedem Set): Die App liest einen Satz oder ein Wort vor, du schreibst auf, was du hörst. Getroffene Wörter grün,
   verpasste rot. Geht auch offline mit der Gerätestimme.
 - **Aussprache** (in jedem Set, Chrome/Edge/Safari mit Spracherkennung): laut sprechen, die App zeigt, welche Wörter sie verstanden hat.
@@ -305,8 +323,8 @@ Beim ersten Mal fragt der Browser nach dem Mikrofon. Die Erkennung braucht Inter
 ## Aufbau des Codes
 
 - `index.html` – Gerüst, `style.css` – Aussehen
-- `01-grundlagen.js` … `13-aktionen.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
-  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen).
+- `01-grundlagen.js` … `15-buch-schwedisch.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
+  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen, Dialog, Buchkurs Schwedisch).
   Die Dateien werden der Reihe nach geladen und teilen sich die globalen Namen.
 
 ## Updates

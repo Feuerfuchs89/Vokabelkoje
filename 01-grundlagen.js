@@ -22,6 +22,7 @@ const LANGS=[['de-DE','Deutsch'],['en-GB','Englisch'],['es-ES','Spanisch'],['fr-
 const langName=c=>(LANGS.find(l=>l[0]===c)||[,'Sprache'])[1];
 const short=l=>l.split('-')[0];
 const ICON={
+ dlg:'<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M3 5h13v9H8l-4 3v-3H3z" fill="currentColor"/><path d="M19 10h6v9h-1v3l-4-3h-8v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
  dict:'<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M5 11v6h4l5 4V7l-5 4z" fill="currentColor"/><path d="M18 10.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 23h8M17 19.5h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  pron:'<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect x="10" y="4" width="8" height="13" rx="4" fill="currentColor"/><path d="M6.5 13a7.5 7.5 0 0 0 15 0M14 20.5V24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
  cam:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
@@ -65,7 +66,7 @@ function sample(){
   {id:'bsp-es',title:'Spanisch – Erste Schritte',l1:'es-ES',l2:'de-DE',best:null,upd:0,cards:es.map((x,i)=>mk('es',i,...x))}
  ];
 }
-function migrate(d){d.v=2;d.deleted=d.deleted||{};d.log=d.log||{};d.sets=d.sets||[];d.prof=d.prof||{};d.courses=d.courses||[];d.me=d.me||{gull:'',name:'',upd:0};if(d.me.gull&&d.me.onb==null)d.me.onb=true;d.watch=d.watch||{};d.logD=d.logD||{};d.focus=d.focus||{};d.slain=d.slain||[];d.kid=d.kid||{c:{}};d.crew=d.crew||{share:false,gist:'',codes:[],upd:0};
+function migrate(d){d.v=2;d.deleted=d.deleted||{};d.log=d.log||{};d.sets=d.sets||[];d.prof=d.prof||{};d.courses=d.courses||[];d.dialogs=d.dialogs||[];d.me=d.me||{gull:'',name:'',upd:0};if(d.me.gull&&d.me.onb==null)d.me.onb=true;d.watch=d.watch||{};d.logD=d.logD||{};d.focus=d.focus||{};d.slain=d.slain||[];d.kid=d.kid||{c:{}};d.crew=d.crew||{share:false,gist:'',codes:[],upd:0};
  d.sets.forEach(s=>{s.upd=s.upd||0;s.best=s.best||null;s.cards=s.cards||[];s.cards.forEach(c=>{c.m=c.m||0;if(c.lv==null){c.lv=c.m>=2?1:0;c.due=c.lv?Date.now():0}c.due=c.due||0;c.u=c.u||0;c.ex=c.ex||'';c.star=!!c.star})});return d}
 const PROF_KEY='vokabelkoje.profiles';
 let profs=(()=>{try{const p=JSON.parse(localStorage.getItem(PROF_KEY));if(p&&Array.isArray(p.list)&&p.list.length)return p}catch(e){}return {list:[{id:'main',name:'',color:0,ai:true,upd:0}],active:'main'}})();

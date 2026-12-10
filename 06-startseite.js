@@ -66,6 +66,7 @@ function vHome(){
   ${topicPackForm(L)}
   <section class="stack"><h2>Werkzeugkiste</h2><div class="modes">
   <button class="mode" data-act="listen">${ICON.say}<b>Übersetzen &amp; anhören</b><span>Wort, Satz oder Foto: übersetzen, anhören, ins Set legen.</span></button>
+  <button class="mode" data-act="dialog">${ICON.dlg}<b>Dialog vorlesen</b><span>Dialog aus dem Buch abfotografieren oder einfügen – jede Rolle mit eigener Stimme, auch als Rollenspiel.</span></button>
   ${aiOK()&&L&&L!=='de-DE'?`<button class="mode" data-act="yarn" ${learnOffline()?'disabled':''}>${ICON.reader||ICON.say}<b>Seemannsgarn</b><span>${esc(gullName())} erzählt eine Geschichte aus deinen Wörtern.</span></button>`:''}</div>
   <p class="hint">Hördiktat und Aussprache findest du in jedem Set.</p></section>`}
  else{const p=curProf()||{},sl=slainList().length;

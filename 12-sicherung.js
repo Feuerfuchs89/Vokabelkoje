@@ -53,7 +53,7 @@ async function saveBackup(){prefs.lastBackup=now();savePrefs();
   view.dump=data;render();return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Sicherung gespeichert')}
-function applyMerged(remote){const m=merge(db,migrate(remote));db.sets=m.sets;db.deleted=m.deleted;db.log=m.log;db.logD=m.logD;db.focus=m.focus;db.prof=m.prof;db.courses=m.courses;db.me=m.me;db.watch=m.watch;db.slain=m.slain;db.kid=m.kid;db.crew=m.crew}
+function applyMerged(remote){const m=merge(db,migrate(remote));db.sets=m.sets;db.deleted=m.deleted;db.log=m.log;db.logD=m.logD;db.focus=m.focus;db.prof=m.prof;db.courses=m.courses;db.dialogs=m.dialogs;db.me=m.me;db.watch=m.watch;db.slain=m.slain;db.kid=m.kid;db.crew=m.crew}
 $('#file-in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const d=JSON.parse(await f.text());
   if(d&&d.profiles&&d.data){mergeProfs(d.profiles);Object.entries(d.data).forEach(([id,pd])=>{if(!pd||!Array.isArray(pd.sets))return;
@@ -80,8 +80,10 @@ function merge(a,b){const deleted={...(b.deleted||{})};Object.entries(a.deleted|
  Object.entries(logD).forEach(([k,devs])=>{const sum=Object.values(devs).reduce((x,y)=>x+y,0);log[k]=Math.max(log[k]||0,sum)});
  const cm=new Map();[...(a.courses||[]),...(b.courses||[])].forEach(c=>{const o=cm.get(c.id);cm.set(c.id,o?mergeCourse(o,c):c)});
  const courses=[...cm.values()].filter(c=>!(deleted[c.id]>=(c.upd||0)));
+ const dm=new Map();[...(a.dialogs||[]),...(b.dialogs||[])].forEach(x=>{const o=dm.get(x.id);dm.set(x.id,!o||(x.upd||0)>(o.upd||0)?x:o)});
+ const dialogs=[...dm.values()].filter(x=>!(deleted[x.id]>=(x.upd||0)));
  const ma=a.me||{},mb=b.me||{};
- return {sets,deleted,log,logD,focus:(()=>{const f={...(b.focus||{})};Object.entries(a.focus||{}).forEach(([l,x])=>{const o=f[l];f[l]=!o||x.day>o.day||x.day===o.day&&(x.rounds||0)>=(o.rounds||0)?x:o});return f})(),prof:mergeProf(a.prof,b.prof),courses,me:(ma.upd||0)>=(mb.upd||0)?{gull:'',name:'',upd:0,...ma}:{gull:'',name:'',upd:0,...mb},watch:{...(b.watch||{}),...(a.watch||{})},kid:(()=>{const c={...((b.kid||{}).c||{})};Object.entries((a.kid||{}).c||{}).forEach(([k,v])=>c[k]=Math.max(v,c[k]||0));return {c}})(),crew:(()=>{const x=a.crew,y=b.crew;return x&&y?((x.upd||0)>=(y.upd||0)?x:y):(x||y||{share:false,gist:'',codes:[],upd:0})})(),slain:(()=>{const mm=new Map();[...(a.slain||[]),...(b.slain||[])].forEach(x=>mm.set(x.t+'|'+x.m,x));return [...mm.values()].sort((x,y)=>x.t-y.t)})()}}
+ return {sets,deleted,log,logD,focus:(()=>{const f={...(b.focus||{})};Object.entries(a.focus||{}).forEach(([l,x])=>{const o=f[l];f[l]=!o||x.day>o.day||x.day===o.day&&(x.rounds||0)>=(o.rounds||0)?x:o});return f})(),prof:mergeProf(a.prof,b.prof),courses,dialogs,me:(ma.upd||0)>=(mb.upd||0)?{gull:'',name:'',upd:0,...ma}:{gull:'',name:'',upd:0,...mb},watch:{...(b.watch||{}),...(a.watch||{})},kid:(()=>{const c={...((b.kid||{}).c||{})};Object.entries((a.kid||{}).c||{}).forEach(([k,v])=>c[k]=Math.max(v,c[k]||0));return {c}})(),crew:(()=>{const x=a.crew,y=b.crew;return x&&y?((x.upd||0)>=(y.upd||0)?x:y):(x||y||{share:false,gist:'',codes:[],upd:0})})(),slain:(()=>{const mm=new Map();[...(a.slain||[]),...(b.slain||[])].forEach(x=>mm.set(x.t+'|'+x.m,x));return [...mm.values()].sort((x,y)=>x.t-y.t)})()}}
 // Lernpfade feldweise zusammenführen: Was auf einem Gerät geschafft wurde, bleibt geschafft
 const U_RANK={locked:0,open:1,done:2};
 function mergeUnit(x,y){const n=(y.upd||0)>(x.upd||0)?{...x,...y}:{...y,...x};

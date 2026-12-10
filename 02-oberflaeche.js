@@ -7,7 +7,7 @@ const pool=s=>starOnly[s.id]?s.cards.filter(c=>c.star):s.cards;
 function go(name,p={}){if(typeof lupeClose==='function')lupeClose();if(name==='home'&&!p.tab)p.tab=lastTab;clearInterval(timer);if(typeof stopGull==='function')stopGull();timer=null;stopListen();if(view.H)view.H.stopped=true;releaseWake();stopSpeak();
  view={name,...p};render();window.scrollTo(0,0)}
 let TAPS=[];
-function render(){TAPS=[];({home:vHome,set:vSet,edit:vEdit,flash:vFlash,q:vQ,test:vTest,match:vMatch,hands:vHands,voices:vVoices,listen:vListen,gull:vGull,pairOut:vPairOut,pairIn:vPairIn,dict:vDict,pron:vPron,backup:vBackup,reader:vReader,talk:vTalk,check:vCheck,drill:vDrill,courseNew:vCourseNew,course:vCourse,unit:vUnit,logbook:vLogbook,profiles:vProfiles,langPick:vLangPick,trophies:vTrophies,kid:vKid,week:vWeek,crew:vCrew})[view.name]();if(view.name==='home'){hookChart();hookGull();try{homePrefetch()}catch(e){}}else stopGull();try{voiceNote(view.name==='kid'?kidLang():null)}catch(e){}if(view.name==='course')hookMap()}
+function render(){TAPS=[];if(view.name==='home'&&typeof ensureBook==='function')ensureBook();({home:vHome,set:vSet,edit:vEdit,flash:vFlash,q:vQ,test:vTest,match:vMatch,hands:vHands,voices:vVoices,listen:vListen,gull:vGull,pairOut:vPairOut,pairIn:vPairIn,dict:vDict,pron:vPron,backup:vBackup,reader:vReader,talk:vTalk,check:vCheck,drill:vDrill,courseNew:vCourseNew,course:vCourse,unit:vUnit,logbook:vLogbook,profiles:vProfiles,langPick:vLangPick,trophies:vTrophies,kid:vKid,week:vWeek,crew:vCrew,dialog:()=>vDialog()})[view.name]();if(view.name==='home'){hookChart();hookGull();try{homePrefetch()}catch(e){}}else stopGull();try{voiceNote(view.name==='kid'?kidLang():view.name==='dialog'&&typeof dlgCur==='function'&&dlgCur()?dlgCur().lang:null)}catch(e){}if(view.name==='course')hookMap()}
 let toastT;function toast(msg){if(!msg)return;const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2200)}
 let wake=null;async function keepAwake(){try{if(navigator.wakeLock&&!wake)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function releaseWake(){try{if(wake)wake.release()}catch(e){}wake=null}
@@ -193,11 +193,11 @@ function speak(text,lang,onEnd,slow,opt={}){
  stopSpeak();const gen=speakGen;if(!t){fin();return}
  const device=()=>{if(gen!==speakGen)return fin();
  if(!hasTTS){ttsErr='keine Stimme';voiceNote(lang,true);fin();return}
- const parts=chunks(t),rate=(prefs.rate||.9)*(slow?.7:1);
+ const parts=chunks(t),rate=(prefs.rate||.9)*(slow?.7:1)*(opt.rateF||1);
  const run=()=>{if(gen!==speakGen)return fin();let started=false;
   try{try{if(speechSynthesis.paused)speechSynthesis.resume()}catch(e){}
-   const v=pickVoice(lang);
-   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang=lang;if(v)u.voice=v;u.rate=rate;u.volume=1;
+   const v=(opt.dv&&voicesFor(lang).find(x=>x.voiceURI===opt.dv))||pickVoice(lang);
+   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);u.lang=lang;if(v)u.voice=v;u.rate=rate;u.volume=1;if(opt.pitch)u.pitch=Math.max(.1,Math.min(2,opt.pitch));
     u.onstart=()=>{started=true;ttsOk=true;ttsErr=''};
     if(i===parts.length-1){curU=u;u.onend=()=>{curU=null;fin()}}
     u.onerror=e=>{const er=(e&&e.error)||'Fehler';if(er==='interrupted'||er==='canceled')return fin();ttsErr=er;curU=null;
@@ -212,7 +212,7 @@ function speak(text,lang,onEnd,slow,opt={}){
  // Chrome verschluckt manchmal ein speak() direkt nach cancel()
  if(busy)setTimeout(run,80);else run()};
  // Gemini-Stimme (gewählt oder als Ersatz); offline nur, was schon gespeichert ist, sonst Gerätestimme
- if(wantCloud(lang)||(opt.cloud&&cloudOK()))return cloudSpeak(t,lang,slow,fin,gen,hasTTS?device:null,opt.voice);
+ if(!opt.device&&(wantCloud(lang)||(opt.cloud&&cloudOK())))return cloudSpeak(t,lang,slow,fin,gen,hasTTS?device:null,opt.voice);
  device()}
 // Wörter der aktiven Sprache vorab als Gemini-Audio speichern, damit sie offline klingen
 let preload=null;
