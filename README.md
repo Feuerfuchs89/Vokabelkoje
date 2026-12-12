@@ -226,6 +226,11 @@ liegen die Buchstaben des gesuchten Wortes gemischt als **Kacheln** unter dem Fe
 - Die App zählt die gelegten Wörter und schlägt nach 30 Ablenker, nach 80 die Tastatur vor.
 - Sprachen mit lateinischer Schrift sind nicht betroffen.
 
+## Aussprache-Korrekturen beim Vorlesen
+
+Manche Wörter werden anders gesprochen als geschrieben. Für Schwedisch liest die App *de* und *dem* als „dom“ und *mig, dig, sig* als
+„mej, dej, sej“ vor. Angezeigt wird weiter die normale Schreibung. Weitere Regeln stehen in `SAY_FIX` in `02-oberflaeche.js`.
+
 ## Buchkurs Schwedisch
 
 Sobald Schwedisch eine Lernsprache ist, liegt unter *Seekarte* der Lernpfad **„Schwedisch nach Lehrbuch“**. Er folgt dem Lehrbuch Lektion für Lektion
@@ -238,6 +243,9 @@ kunna/vilja, Verneinung, Inversion, Essen und Trinken, danken, Zahlen – je mit
   **Leise** – nach jedem Satz eine kurze Pause zum Mitsprechen oder Wiederholen im Kopf, dann geht es von selbst weiter. „Weiter“ geht immer,
   bei blockiertem Mikrofon oder ohne Netz schaltet die App von selbst auf leise. Ein ganzer Durchgang hakt den Schritt ab, gesperrt wird nichts.
   „Text verdecken“ trainiert das Hören: Der Satz wird erst nach dem Nachsprechen sichtbar.
+- **So antworte ich** gilt für Nachsprechen und Rollenspiel: **🎤 Sprechen**, **✍ Schreiben** (eigene Zeilen bzw. den gehörten Satz
+  eintippen – der Text bleibt verdeckt, bis geprüft ist; Groß-/Kleinschreibung und Satzzeichen sind egal) oder **🤫 Leise**.
+  Geht das Mikrofon nicht, schaltet die App von selbst aufs Schreiben um. Bei Russisch & Co. helfen dabei die Buchstaben-Kacheln.
 - **Auswertung** nach Rollenspiel und lautem Nachsprechen: Durchschnitt, wie viele Sätze gut waren (ab 70 %), übersprungene und vorgesagte
   Sätze, die schwächsten Sätze mit markierten Wörtern zum Anhören, „Wörter zum Üben“ und ein Knopf, um nur die schwachen Sätze nachzusprechen.
   Letztes und bestes Ergebnis stehen am Dialog in der Etappe. Auch bei „Stopp“ gibt es eine Auswertung bis dahin.

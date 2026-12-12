@@ -174,9 +174,12 @@ const ABBR={en:[[/\bsb\b\.?/gi,'somebody'],[/\bsth\b\.?/gi,'something'],[/\bsmb\
  es:[[/\balgn\b\.?/gi,'alguien'],[/\bp\.\s?ej\./gi,'por ejemplo']],fr:[[/\bqn\b\.?/gi,"quelqu'un"],[/\bqc\b\.?/gi,'quelque chose'],[/\bqqn\b\.?/gi,"quelqu'un"],[/\bqqch\b\.?/gi,'quelque chose']],
  it:[[/\bqcn\b\.?/gi,'qualcuno'],[/\bqc\b\.?/gi,'qualcosa'],[/\bqcs\b\.?/gi,'qualcosa']],sv:[[/\bngn\b\.?/gi,'någon'],[/\bngt\b\.?/gi,'något'],[/\bngns\b\.?/gi,'någons'],[/\bt\.\s?ex\./gi,'till exempel']],
  nl:[[/\biem\b\.?/gi,'iemand']]};
+// Wörter, die anders gesprochen als geschrieben werden – nur fürs Vorlesen, die Anzeige bleibt
+const SAY_FIX={sv:[[/(?<![\p{L}\-])de(?![\p{L}\-])/giu,'dom'],[/(?<![\p{L}\-])dem(?![\p{L}\-])/giu,'dom'],[/(?<![\p{L}\-])mig(?![\p{L}\-])/giu,'mej'],[/(?<![\p{L}\-])dig(?![\p{L}\-])/giu,'dej'],[/(?<![\p{L}\-])sig(?![\p{L}\-])/giu,'sej']]};
 function speechText(text,lang){const L=short(lang||'');let t=String(text==null?'':text);
  t=t.replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g,' ');
  (ABBR[L]||[]).forEach(([re,w])=>{t=t.replace(re,w)});
+ (SAY_FIX[L]||[]).forEach(([re,w])=>{t=t.replace(re,m=>m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase()?w[0].toUpperCase()+w.slice(1):w)});
  t=t.replace(/\s*&\s*/g,` ${AND_W[L]||'and'} `)
   .replace(/_{2,}|\.{3,}|…/g,', ')
   .replace(/\s*(?:->|=>|→|←|↔|⇒|=|\+|;|\/|\\|\||•|·)\s*/g,', ')

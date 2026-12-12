@@ -42,8 +42,11 @@ function dlgPrefetch(d,i){if(d.engine!=='gemini'||!cloudOK()||learnOffline())ret
  for(let k=i;k<Math.min(d.lines.length,i+2);k++){const L=d.lines[k],s=dlgVoiceOf(d,L.sp),t=speechText(L.t,d.lang);if(t)cloudAudio(t,d.lang,{voice:s.gv,stopOnLimit:true}).catch(()=>{})}}
 
 function startDialog(){const L=activeLang();go('dialog',{G:{mode:'list',lang:L&&L!=='de-DE'?L:'sv-SE'}})}
-const dlgLoudDefault=()=>prefs.shadowLoud!=null?prefs.shadowLoud&&MIC_OK:MIC_OK;
-function dlgOpen(id,ret,how){const d=(db.dialogs||[]).find(x=>x.id===id);if(!d)return;dlgAssign(d);go('dialog',{G:{mode:'play',how:how||'listen',loud:dlgLoudDefault(),echo:null,id,ret:ret||null,cur:-1,me:'',hide:false,showDe:false,slow:false,shown:{},vopen:false}})}
+// So antworte ich: speak (Mikrofon), write (tippen), quiet (leise, ohne Prüfung)
+const dlgAnsDefault=()=>{const a=prefs.dlgAns||(prefs.shadowLoud===false?'quiet':'speak');return a==='speak'&&!MIC_OK?'write':a};
+function dlgSetAns(G,a){G.ans=a;G.loud=a==='speak'&&MIC_OK}
+function dlgFocusIn(){setTimeout(()=>{const i=document.getElementById('dlg-in');if(i&&!i.disabled)try{i.focus({preventScroll:true})}catch(e){}},80)}
+function dlgOpen(id,ret,how){const d=(db.dialogs||[]).find(x=>x.id===id);if(!d)return;dlgAssign(d);go('dialog',{G:{mode:'play',how:how||'listen',ans:dlgAnsDefault(),loud:dlgAnsDefault()==='speak',echo:null,id,ret:ret||null,cur:-1,me:'',hide:false,showDe:false,slow:false,shown:{},vopen:false}})}
 function dlgNew(){go('dialog',{G:{mode:'edit',id:null,lang:view.G&&view.G.lang||activeLang()||'sv-SE',title:'',text:'',extra:{},busy:false,err:''}})}
 function dlgEdit(){const d=dlgCur();if(!d)return;stopDlg();view.G={mode:'edit',id:d.id,ret:view.G.ret,lang:d.lang,title:d.title,text:dlgText(d),extra:{},busy:false,err:''};render()}
 
@@ -52,21 +55,21 @@ function dlgPlay(from){const G=view.G,d=dlgCur();if(!d)return;stopDlg();G.playin
 /* Auswertung: pro Zeile bestes Ergebnis, Versuche, vorgesagt, übersprungen oder leise geübt */
 const dlgLog=(G,i)=>(G.log=G.log||{})[i]||(G.log[i]={tries:0});
 function dlgRec(G,i,M,heard){const r=dlgLog(G,i);r.tries++;if(r.score==null||M.score>=r.score){r.score=M.score;r.M=M;r.heard=heard}r.skipped=false;r.quiet=false}
-function dlgSettle(G,i){const r=dlgLog(G,i);if(r.score!=null)return;if(G.how==='shadow'&&!G.loud||G.how==='role'&&!MIC_OK)r.quiet=true;else r.skipped=true}
+function dlgSettle(G,i){const r=dlgLog(G,i);if(r.score!=null)return;if(G.ans==='quiet'||G.ans==='speak'&&!MIC_OK)r.quiet=true;else r.skipped=true}
 function dlgReport(G,partial){const d=dlgCur(),rows=Object.keys(G.log||{}).map(Number).sort((a,b)=>a-b).map(i=>({i,...G.log[i]})),spoken=rows.filter(r=>r.score!=null);
  const avg=spoken.length?spoken.reduce((a,r)=>a+r.score,0)/spoken.length:null,miss={};
  spoken.forEach(r=>r.M.words.forEach(w=>{if(!w.ok){const k=plain(norm(w.w));if(k&&!miss[k])miss[k]=w.w.replace(/[.,!?;:"“”„«»()…–]/g,'')}}));
  const prevBest=d.stats&&d.stats.best!=null?d.stats.best:null;
  if(avg!=null&&!G.only&&!partial){d.stats={last:avg,best:Math.max(avg,prevBest||0),at:now(),how:G.how};d.upd=now();save()}
  return {partial,rows,avg,prevBest,good:spoken.filter(r=>r.score>=.7).length,spoken:spoken.length,skipped:rows.filter(r=>r.skipped).length,prompted:rows.filter(r=>r.prompted).length,
-  quiet:rows.filter(r=>r.quiet).length,words:Object.values(miss).filter(Boolean).slice(0,10),weak:rows.filter(r=>r.skipped||r.score!=null&&r.score<.7).map(r=>r.i)}}
+  quiet:rows.filter(r=>r.quiet).length,typed:rows.filter(r=>r.typed).length,words:Object.values(miss).filter(Boolean).slice(0,10),weak:rows.filter(r=>r.skipped||r.score!=null&&r.score<.7).map(r=>r.i)}}
 function dlgReportHtml(R,d){const pct=x=>Math.round(x*100)+' %';
  const verdict=R.avg==null?`Leise geübt: ${R.quiet} ${R.quiet===1?'Satz':'Sätze'} nachgesprochen. Für eine Auswertung der Aussprache wähle beim nächsten Mal „Laut“ oder das Rollenspiel mit Mikrofon.`
   :R.avg>=.85?'Sehr gut – das sitzt!':R.avg>=.7?'Gut! Ein paar Wörter brauchen noch Übung.':R.avg>=.5?'Ordentlich. Nimm dir die markierten Sätze noch einmal vor.':'Dranbleiben! Hör dir die Sätze ein paar Mal an und sprich sie dann noch einmal.';
  const list=R.rows.filter(r=>r.skipped||r.score!=null&&r.score<1).sort((a,b)=>(a.score==null?-1:a.score)-(b.score==null?-1:b.score));
- const info=[R.avg!=null&&R.prevBest!=null?`Bisher bestes Ergebnis: ${pct(R.prevBest)}${R.avg>R.prevBest+.004?' – neuer Rekord! 🎉':''}`:'',R.skipped?`${R.skipped} übersprungen`:'',R.prompted?`${R.prompted}× vorgesagt`:'',R.quiet&&R.avg!=null?`${R.quiet} leise geübt`:''].filter(Boolean).join(' · ');
+ const info=[R.avg!=null&&R.prevBest!=null?`Bisher bestes Ergebnis: ${pct(R.prevBest)}${R.avg>R.prevBest+.004?' – neuer Rekord! 🎉':''}`:'',R.skipped?`${R.skipped} übersprungen`:'',R.prompted?`${R.prompted}× vorgesagt`:'',R.typed?`${R.typed} geschrieben`:'',R.quiet&&R.avg!=null?`${R.quiet} leise geübt`:''].filter(Boolean).join(' · ');
  return `<section class="panel dlg-report" aria-live="polite"><div class="row-between"><h2>Auswertung${R.partial?' (abgebrochen)':''}</h2><button class="linkbtn" data-act="dlg-rep-close">Schließen</button></div>
- ${R.avg!=null?`<div class="dlg-score"><span class="clock">${pct(R.avg)}</span><span>im Schnitt verstanden<br><b>${R.good} von ${R.spoken}</b> ${R.spoken===1?'Satz':'Sätzen'} gut (ab 70 %)</span></div>`:''}
+ ${R.avg!=null?`<div class="dlg-score"><span class="clock">${pct(R.avg)}</span><span>${R.typed===R.spoken?'im Schnitt richtig':'im Schnitt verstanden'}<br><b>${R.good} von ${R.spoken}</b> ${R.spoken===1?'Satz':'Sätzen'} gut (ab 70 %)</span></div>`:''}
  <p>${verdict}</p>${info?`<p class="hint">${info}</p>`:''}
  ${list.length?`<h3>Diese Sätze nochmal üben</h3><div>${list.map(r=>`<div class="dlg-rep-row"><div>${r.M?wordLine(r.M,d.lang):`<p class="wm">${esc(d.lines[r.i].t)}</p>`}<span class="hint">${esc(d.lines[r.i].sp)} · ${r.score!=null?pct(r.score)+(r.tries>1?` · ${r.tries} Versuche`:''):'übersprungen'}${r.prompted?' · vorgesagt':''}</span></div><button class="say" data-act="dlg-rep-say" data-i="${r.i}" aria-label="Satz anhören">${ICON.say}</button></div>`).join('')}</div>`:''}
  ${R.words.length?`<h3>Wörter zum Üben</h3><div class="chips">${R.words.map(w=>`<button class="chip" data-act="dlg-rep-word" data-w="${esc(w)}">${esc(w)} 🔊</button>`).join('')}</div>`:''}
@@ -75,11 +78,12 @@ function dlgStep(i,tok,G){if(view.G!==G||G.tok!==tok)return;const d=dlgCur();
  if(G.only&&i<d.lines.length&&!G.only.includes(i))return dlgStep(i+1,tok,G);
  if(i>=d.lines.length){G.playing=false;G.cur=-1;G.turn=null;G.echo=null;dlgDone(G);render();return}
  G.cur=i;const L=d.lines[i];
- if(G.how==='role'&&G.me&&L.sp===G.me){G.turn={i,res:null,listening:false};render();dlgScroll();dlgPrefetch(d,i+1);if(MIC_OK)dlgListen(tok,G);return}
+ if(G.how==='role'&&G.me&&L.sp===G.me){G.turn={i,res:null,listening:false};render();dlgScroll();dlgPrefetch(d,i+1);if(G.ans==='speak'&&MIC_OK)dlgListen(tok,G);else if(G.ans==='write')dlgFocusIn();return}
  G.turn=null;G.echo=null;render();dlgScroll();dlgPrefetch(d,i+1);
  dlgSay(d,L,()=>{if(view.G!==G||G.tok!==tok)return;if(G.how==='shadow'&&!dlgNarr(L.sp))return dlgEcho(i,tok,G);setTimeout(()=>dlgStep(i+1,tok,G),L.br?900:350)},G.slow)}
 /* Nachsprechen: nach jedem Satz eine Pause zum Wiederholen – laut mit Mikrofon oder leise ohne. Nie blockierend: „Weiter“ geht immer. */
-function dlgEcho(i,tok,G){if(view.G!==G||G.tok!==tok)return;G.echo={i,res:null,listening:false,timer:null,ms:0};if(G.loud&&MIC_OK)dlgEchoListen(tok,G);else dlgEchoWait(tok,G)}
+function dlgEcho(i,tok,G){if(view.G!==G||G.tok!==tok)return;G.echo={i,res:null,listening:false,timer:null,ms:0};dlgEchoGo(tok,G)}
+function dlgEchoGo(tok,G){if(G.ans==='speak'&&MIC_OK)dlgEchoListen(tok,G);else if(G.ans==='write'){render();dlgScroll();dlgFocusIn()}else dlgEchoWait(tok,G)}
 function dlgEchoWait(tok,G){const E=G.echo;if(!E)return;const L=dlgCur().lines[E.i],n=(speechText(L.t,dlgCur().lang)||L.t).split(/\s+/).length;
  E.listening=false;E.ms=Math.round(Math.min(9000,Math.max(1800,n*600+800))*(G.slow?1.4:1));clearTimeout(E.timer);
  E.timer=setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.echo===E)dlgEchoNext()},E.ms);render();dlgScroll()}
@@ -88,7 +92,7 @@ function dlgEchoListen(tok,G){const E=G.echo;if(!E)return;const d=dlgCur(),L=d.l
    const best=alts.map(a=>({a,M:wordMatch(L.t,a)})).sort((x,y)=>y.M.score-x.M.score)[0];E.res={M:best.M,heard:best.a,ok:best.M.score>=.7};dlgRec(G,E.i,best.M,best.a);E.listening=false;G.shown[E.i]=true;render();
    if(E.res.ok)E.timer=setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.echo===E)dlgEchoNext()},1300)},
   onNone:fatal=>{if(view.G!==G||G.tok!==tok||G.echo!==E)return;E.listening=false;
-   if(fatal){G.loud=false;toast('Mikrofon geht gerade nicht – weiter im Leise-Modus.');dlgEchoWait(tok,G)}else render()}})}
+   if(fatal){dlgSetAns(G,'write');toast('Mikrofon geht gerade nicht – du kannst die Sätze schreiben.');render();dlgFocusIn()}else render()}})}
 function dlgEchoNext(){const G=view.G;if(!G||!G.echo)return;const i=G.echo.i,d=dlgCur();dlgSettle(G,i);clearTimeout(G.echo.timer);stopListen();G.shown[i]=true;G.echo=null;logAnswer();
  setTimeout(()=>dlgStep(i+1,G.tok,G),d.lines[i].br?700:250)}
 // Ganzer Durchgang mit Nachsprechen oder Rollenspiel aus einer Etappe heraus = Schritt erledigt
@@ -103,7 +107,7 @@ function dlgListen(tok,G){const d=dlgCur(),L=d.lines[G.turn.i];G.turn.listening=
    const best=alts.map(a=>({a,M:wordMatch(L.t,a)})).sort((x,y)=>y.M.score-x.M.score)[0];const ok=best.M.score>=.7;
    G.turn.res={M:best.M,heard:best.a,ok};dlgRec(G,G.turn.i,best.M,best.a);G.turn.listening=false;G.shown[G.turn.i]=true;logAnswer();save();render();
    if(ok)setTimeout(()=>{if(view.G===G&&G.tok===tok&&G.turn&&G.turn.res)dlgNext()},1500)},
-  onNone:()=>{if(view.G!==G||G.tok!==tok||!G.turn)return;G.turn.listening=false;render()}})}
+  onNone:fatal=>{if(view.G!==G||G.tok!==tok||!G.turn)return;G.turn.listening=false;if(fatal){dlgSetAns(G,'write');toast('Mikrofon geht gerade nicht – schreib deine Zeile.');render();return dlgFocusIn()}render()}})}
 function dlgScroll(){const el=document.querySelector('.dlg-line.cur');if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
 
 /* Foto vom Buch: Gemini liest den Dialog ab, mehrere Seiten nacheinander */
@@ -190,21 +194,24 @@ function vDialog(){const G=view.G;let h='';
   <button class="chip ${G.slow?'on':''}" data-act="dlg-slow" aria-pressed="${G.slow}">Langsam</button>
   ${hasDe?`<button class="chip ${G.showDe?'on':''}" data-act="dlg-de" aria-pressed="${G.showDe}">Deutsch</button>`:aiOK()?`<button class="chip" data-act="dlg-tr" ${G.trBusy||learnOffline()?'disabled':''}>${G.trBusy?'Übersetze …':'Übersetzen'}</button>`:''}</div>
  <div class="chips dlg-modes" role="group" aria-label="Übungsart">${[['listen','Zuhören'],['shadow','Nachsprechen'],['role','Rollenspiel']].map(([k,t])=>`<button class="chip ${G.how===k?'on':''}" data-act="dlg-how" data-m="${k}" aria-pressed="${G.how===k}">${t}</button>`).join('')}</div>
- ${G.how==='shadow'?`<div class="dlg-role"><div class="chips" role="group" aria-label="Laut oder leise"><button class="chip ${G.loud?'on':''}" data-act="dlg-loud" data-v="1" aria-pressed="${G.loud}" ${MIC_OK?'':'disabled'}>🎤 Laut</button><button class="chip ${G.loud?'':'on'}" data-act="dlg-loud" data-v="0" aria-pressed="${!G.loud}">🤫 Leise</button></div><button class="chip ${G.hide?'on':''}" data-act="dlg-hide" aria-pressed="${G.hide}">Text verdecken</button></div>
-  <p class="hint">${G.loud?'Nach jedem Satz hört die App zu und zeigt, was sie verstanden hat. Klappt es nicht, geht es mit „Weiter“ trotzdem voran.':'Nach jedem Satz gibt es eine kurze Pause: leise mitsprechen oder im Kopf wiederholen – danach geht es von selbst weiter.'}${MIC_OK?'':' Laut geht in diesem Browser nicht, leise schon.'}</p>`:''}
- ${G.how==='role'?`<div class="dlg-role"><label class="fld"><span>Ich spreche</span><select data-dlg="me"><option value="">– Rolle wählen –</option>${names.map(n=>`<option ${G.me===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-  ${G.me?`<button class="chip ${G.hide?'on':''}" data-act="dlg-hide" aria-pressed="${G.hide}">Meinen Text verdecken</button>`:''}</div>
- ${G.me&&!MIC_OK?'<p class="hint">Sprich deine Zeile laut oder leise und tippe dann auf „Weiter“.</p>':''}`:''}
+ ${G.how==='role'?`<div class="dlg-role"><label class="fld"><span>Ich spreche</span><select data-dlg="me"><option value="">– Rolle wählen –</option>${names.map(n=>`<option ${G.me===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>`:''}
+ ${G.how!=='listen'?`<div class="dlg-role"><div class="chips" role="group" aria-label="So antworte ich">${[['speak','🎤 Sprechen'],['write','✍ Schreiben'],['quiet','🤫 Leise']].map(([k,t])=>`<button class="chip ${G.ans===k?'on':''}" data-act="dlg-ans" data-v="${k}" aria-pressed="${G.ans===k}" ${k==='speak'&&!MIC_OK?'disabled':''}>${t}</button>`).join('')}</div>
+  ${G.ans==='write'?'':`<button class="chip ${G.hide?'on':''}" data-act="dlg-hide" aria-pressed="${G.hide}">${G.how==='role'?'Meinen Text verdecken':'Text verdecken'}</button>`}</div>
+  <p class="hint">${G.ans==='speak'?(G.how==='role'?'Bei deinen Zeilen hört die App zu und zeigt, was sie verstanden hat.':'Nach jedem Satz hört die App zu und zeigt, was sie verstanden hat.')+' Klappt es nicht, geht es mit „Weiter“ trotzdem voran.'
+   :G.ans==='write'?(G.how==='role'?'Schreib deine Zeilen. Der Text ist verdeckt, bis du ihn geprüft hast.':'Hör den Satz und schreib ihn auf – wie ein kleines Diktat.')+' Groß- und Kleinschreibung und Satzzeichen sind egal, a statt ä geht auch.'
+   :(G.how==='role'?'Sprich deine Zeile leise oder im Kopf und tippe dann auf „Weiter“.':'Nach jedem Satz gibt es eine kurze Pause: leise mitsprechen oder im Kopf wiederholen – danach geht es von selbst weiter.')}${MIC_OK?'':' Sprechen geht in diesem Browser nicht.'}</p>`:''}
  ${G.report?dlgReportHtml(G.report,d):''}
  ${G.only&&G.playing?`<p class="hint">Du übst gerade nur die ${G.only.length} schwachen Sätze.</p>`:''}
- <div class="dlg" lang="${short(d.lang)}">${d.lines.map((l,i)=>{const mine=G.how==='role'&&G.me&&l.sp===G.me,EC=G.echo&&G.echo.i===i?G.echo:null,hid=G.hide&&(mine||G.how==='shadow'&&!dlgNarr(l.sp))&&!G.shown[i]&&!(T&&T.i===i&&T.res);
+ <div class="dlg" lang="${short(d.lang)}">${d.lines.map((l,i)=>{const mine=G.how==='role'&&G.me&&l.sp===G.me,EC=G.echo&&G.echo.i===i?G.echo:null,hid=(G.hide||G.ans==='write')&&(mine||G.how==='shadow'&&!dlgNarr(l.sp))&&!G.shown[i]&&!(T&&T.i===i&&T.res)&&!(EC&&EC.res);
   return `<div class="dlg-line${G.cur===i?' cur':''}${mine?' me':''}${l.br?' br':''}" style="--sc:${col(l.sp)}" data-act="dlg-line" data-i="${i}" role="button" tabindex="0" aria-label="${esc(l.sp)}: ${hid?'verdeckt':esc(l.t)}">
    <span class="dlg-name">${esc(l.sp)}${mine?' (du)':''}</span><span class="dlg-t${hid?' hid':''}">${T&&T.i===i&&T.res?wordLine(T.res.M,d.lang):EC&&EC.res?wordLine(EC.res.M,d.lang):esc(l.t)}</span>${G.showDe&&l.de?`<span class="dlg-de" lang="de">${esc(l.de)}</span>`:''}
-   ${T&&T.i===i?`<div class="dlg-turn"><b>Du bist dran${T.listening?' – ich höre zu …':''}</b>${T.res?`<span class="hint">${T.res.ok?'Gut verstanden!':Math.round(T.res.M.score*100)+' % verstanden'} · „${esc(T.res.heard)}“</span>`:''}
-    <div class="btn-row">${MIC_OK&&!T.listening?`<button class="btn sm" data-act="dlg-mic">${ICON.mic} ${T.res?'Nochmal':'Sprechen'}</button>`:''}<button class="btn sm" data-act="dlg-prompt">Vorsagen</button><button class="btn sm primary" data-act="dlg-next">Weiter</button></div></div>`:''}
-   ${EC?`<div class="dlg-turn"><b>${EC.listening?'🎤 Sprich nach – ich höre zu …':EC.res?(EC.res.ok?'Gut nachgesprochen!':Math.round(EC.res.M.score*100)+' % verstanden'):'🤫 Jetzt du: nachsprechen'}</b>${EC.res?`<span class="hint">„${esc(EC.res.heard)}“</span>`:''}
+   ${T&&T.i===i?`<div class="dlg-turn"><b>Du bist dran${T.listening?' – ich höre zu …':''}</b>${T.res?`<span class="hint">${T.res.ok?(T.res.typed?'Richtig geschrieben!':'Gut verstanden!'):Math.round(T.res.M.score*100)+(T.res.typed?' % richtig':' % verstanden')}${T.res.typed?'':` · „${esc(T.res.heard)}“`}</span>`:''}
+    ${G.ans==='write'&&!T.res?`<form class="write dlg-write" id="dlg-form" autocomplete="off"><input id="dlg-in" lang="${short(d.lang)}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Deine Zeile schreiben" aria-label="Deine Zeile schreiben"><button class="btn primary" data-act="dlg-submit">Prüfen</button></form>`:''}${T.res&&T.res.typed&&!T.res.ok?`<p class="hint">Richtig: <b lang="${short(d.lang)}">${esc(l.t)}</b></p>`:''}
+    <div class="btn-row">${G.ans==='speak'&&MIC_OK&&!T.listening?`<button class="btn sm" data-act="dlg-mic">${ICON.mic} ${T.res?'Nochmal':'Sprechen'}</button>`:''}${G.ans==='write'&&T.res&&!T.res.ok?'<button class="btn sm" data-act="dlg-rewrite">✍ Nochmal</button>':''}<button class="btn sm" data-act="dlg-prompt">Vorsagen</button><button class="btn sm primary" data-act="dlg-next">Weiter</button></div></div>`:''}
+   ${EC?`<div class="dlg-turn"><b>${EC.listening?'🎤 Sprich nach – ich höre zu …':EC.res?(EC.res.ok?(EC.res.typed?'Richtig geschrieben!':'Gut nachgesprochen!'):Math.round(EC.res.M.score*100)+(EC.res.typed?' % richtig':' % verstanden')):G.ans==='write'?'✍ Jetzt du: aufschreiben':'🤫 Jetzt du: nachsprechen'}</b>${EC.res&&!EC.res.typed?`<span class="hint">„${esc(EC.res.heard)}“</span>`:''}
+    ${G.ans==='write'&&!EC.res?`<form class="write dlg-write" id="dlg-form" autocomplete="off"><input id="dlg-in" lang="${short(d.lang)}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Was hast du gehört?" aria-label="Satz aufschreiben"><button class="btn primary" data-act="dlg-submit">Prüfen</button></form>`:''}${EC.res&&EC.res.typed&&!EC.res.ok?`<p class="hint">Richtig: <b lang="${short(d.lang)}">${esc(l.t)}</b></p>`:''}
     ${!EC.listening&&!EC.res&&EC.ms?`<span class="dlg-wait"><i style="animation-duration:${EC.ms}ms"></i></span>`:''}
-    <div class="btn-row">${G.loud&&MIC_OK&&!EC.listening?`<button class="btn sm" data-act="dlg-echo-mic">${ICON.mic} ${EC.res?'Nochmal':'Sprechen'}</button>`:''}<button class="btn sm" data-act="dlg-echo-again">${ICON.say} Nochmal hören</button><button class="btn sm primary" data-act="dlg-echo-next">Weiter</button></div></div>`:''}</div>`}).join('')}</div>
+    <div class="btn-row">${G.loud&&MIC_OK&&!EC.listening?`<button class="btn sm" data-act="dlg-echo-mic">${ICON.mic} ${EC.res?'Nochmal':'Sprechen'}</button>`:''}${G.ans==='write'&&EC.res&&!EC.res.ok?'<button class="btn sm" data-act="dlg-rewrite">✍ Nochmal</button>':''}<button class="btn sm" data-act="dlg-echo-again">${ICON.say} Nochmal hören</button><button class="btn sm primary" data-act="dlg-echo-next">Weiter</button></div></div>`:''}</div>`}).join('')}</div>
  <p class="hint">Zeile antippen: nur diese Zeile hören, zweimal kurz: langsam.</p>
  ${dlgVoicePanel(d,G)}`;
  app.innerHTML=h}
@@ -234,15 +241,17 @@ Object.assign(acts,{
   stopDlg();G.cur=i;G.shown[i]=true;render();dlgSay(d,d.lines[i],()=>{if(view.G===G&&G.cur===i&&!G.playing){G.cur=-1;render()}},slow||G.slow);if(slow)toast('Langsam')},
  'dlg-next':()=>dlgNext(),
  'dlg-how':b=>{const G=view.G;stopDlg();G.how=b.dataset.m;G.cur=-1;G.shown={};if(G.how!=='role')G.me=G.me||'';render()},
- 'dlg-loud':b=>{const G=view.G,v=b.dataset.v==='1';if(v&&!MIC_OK)return;G.loud=v;prefs.shadowLoud=v;savePrefs();
-  if(G.echo){const tok=G.tok;stopListen();if(v)dlgEchoListen(tok,G);else dlgEchoWait(tok,G)}else render()},
+ 'dlg-ans':b=>{const G=view.G,v=b.dataset.v;if(v==='speak'&&!MIC_OK)return;dlgSetAns(G,v);prefs.dlgAns=v;savePrefs();const tok=G.tok;stopListen();
+  if(G.echo){clearTimeout(G.echo.timer);G.echo.listening=false;G.echo.ms=0;if(!G.echo.res)return dlgEchoGo(tok,G)}
+  if(G.turn&&!G.turn.res){G.turn.listening=false;if(v==='speak')return dlgListen(tok,G);render();if(v==='write')dlgFocusIn();return}render()},
  'dlg-echo-next':()=>dlgEchoNext(),
+ 'dlg-rewrite':()=>{const G=view.G,box=G.turn||G.echo;if(!box)return;clearTimeout(box.timer);box.res=null;G.shown[box.i]=false;render();dlgFocusIn()},
  'dlg-echo-mic':()=>{const G=view.G;if(G.echo)dlgEchoListen(G.tok,G)},
  'dlg-echo-again':()=>{const G=view.G,d=dlgCur(),E=G.echo;if(!E)return;clearTimeout(E.timer);stopListen();E.listening=false;E.ms=0;E.res=null;render();const tok=G.tok;
-  dlgSay(d,d.lines[E.i],()=>{if(view.G===G&&G.tok===tok&&G.echo===E){if(G.loud&&MIC_OK)dlgEchoListen(tok,G);else dlgEchoWait(tok,G)}},G.slow)},
+  dlgSay(d,d.lines[E.i],()=>{if(view.G===G&&G.tok===tok&&G.echo===E)dlgEchoGo(tok,G)},G.slow)},
  'dlg-mic':()=>{const G=view.G;if(G.turn){G.turn.res=null;dlgListen(G.tok,G)}},
  'dlg-prompt':()=>{const G=view.G,d=dlgCur();if(!G.turn)return;dlgLog(G,G.turn.i).prompted=true;stopListen();G.turn.listening=false;G.shown[G.turn.i]=true;render();
-  const tok=G.tok;dlgSay(d,d.lines[G.turn.i],()=>{if(view.G===G&&G.tok===tok&&G.turn&&MIC_OK&&!G.turn.res)dlgListen(tok,G)},G.slow)},
+  const tok=G.tok;dlgSay(d,d.lines[G.turn.i],()=>{if(view.G===G&&G.tok===tok&&G.turn&&G.ans==='speak'&&MIC_OK&&!G.turn.res)dlgListen(tok,G)},G.slow)},
  'dlg-g':b=>{const d=dlgCur(),s=d.sp[b.dataset.sp];if(!s||s.g===b.dataset.g)return;s.g=b.dataset.g;
   const used=new Set(Object.entries(d.sp).filter(([n])=>n!==b.dataset.sp).map(([,x])=>x.gv)),pool=s.g==='w'?GEM_F:GEM_M;s.gv=pool.find(v=>!used.has(v))||pool[0];
   s.pitch=s.g==='w'?Math.max(1.05,s.pitch||1):Math.min(.95,s.pitch||1);d.upd=now();save();render()},
@@ -260,3 +269,11 @@ app.addEventListener('toggle',e=>{if(view.name==='dialog'&&e.target.matches&&e.t
 const dlgMkIn=cap=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.hidden=true;if(cap)i.setAttribute('capture','environment');else i.multiple=true;
  i.addEventListener('change',()=>{const f=[...i.files];i.value='';if(f.length&&view.name==='dialog')dlgPhotos(f)});document.body.appendChild(i);return i};
 const dlgCam=dlgMkIn(true),dlgPick=dlgMkIn(false);
+
+// Geschriebene Zeile prüfen (Rollenspiel und Nachsprechen)
+document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='dlg-form')return;e.preventDefault();e.stopPropagation();dlgSubmitWrite()},true);
+function dlgSubmitWrite(){const G=view.G,d=dlgCur();if(!G||!d)return;
+ const box=G.turn||G.echo;if(!box||box.res)return;const v=(document.getElementById('dlg-in')||{}).value||'';if(!v.trim())return;
+ const i=box.i,M=wordMatch(d.lines[i].t,v),ok=M.score>=.85;box.res={M,heard:v,ok,typed:true};dlgRec(G,i,M,v);dlgLog(G,i).typed=true;G.shown[i]=true;logAnswer();save();render();
+ const tok=G.tok;if(ok)box.timer=setTimeout(()=>{if(view.G!==G||G.tok!==tok)return;if(G.turn===box)dlgNext();else if(G.echo===box)dlgEchoNext()},1300)}
+acts['dlg-submit']=()=>dlgSubmitWrite();

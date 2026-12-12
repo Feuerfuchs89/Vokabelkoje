@@ -34,11 +34,12 @@ function tileSet(id,b,target,mode){const key=id+'|'+mode+'|'+target;if(TILE_CACH
 // Welche Kacheln sind schon im Feld? (auch wenn per Tastatur getippt oder gelöscht wurde)
 function tileUsed(tiles,val){const used=new Array(tiles.length).fill(false);
  [...String(val||'').toLowerCase()].forEach(ch=>{const k=tiles.findIndex((t,i)=>!used[i]&&t.ch===ch);if(k>=0)used[k]=true});return used}
-const TILE_IDS=/^(q-in|dr-in|dc-in|tq\d+)$/;
+const TILE_IDS=/^(q-in|dr-in|dc-in|dlg-in|tq\d+)$/;
 function tileExpected(id){if(id==='dc-in'&&view.X&&view.X.items){const it=view.X.items[view.X.i];return it&&it.text}
+ if(id==='dlg-in'&&view.G&&typeof dlgCur==='function'){const d=dlgCur(),box=view.G.turn||view.G.echo;return d&&box?d.lines[box.i].t:null}
  try{return expectedFor(id)}catch(e){return null}}
 function tileInfo(el){if(!el||!TILE_IDS.test(el.id)||el.disabled)return null;const exp=tileExpected(el.id);if(!exp)return null;
- const target=tileTarget(exp,el.id==='dc-in');if(!target||!TILE_SCRIPT.test(target))return null;
+ const target=tileTarget(exp,el.id==='dc-in'||el.id==='dlg-in');if(!target||!TILE_SCRIPT.test(target))return null;
  const b=tileBase(el.getAttribute('lang')||''),letters=[...target].filter(ch=>ch.trim()).length;
  return {el,b,target,pad:letters>24&&!!TILE_TL[b],mode:tileMode(b)}}
 
@@ -62,7 +63,7 @@ function tileMount(el,force){const I=tileInfo(el);document.querySelectorAll('.ti
  if(!I)return;el.inputMode=I.mode==='off'?'text':'none';
  const host=el.closest('form')||el.closest('.write')||el;let box=document.querySelector(`.tiles[data-for="${el.id}"]`);
  const html=tileHtml(I);if(box){box.outerHTML=html}else host.insertAdjacentHTML('afterend',html)}
-function tilesAfterRender(){const one=['q-in','dr-in','dc-in'].map(id=>document.getElementById(id)).find(e=>e&&!e.disabled);
+function tilesAfterRender(){const one=['q-in','dr-in','dc-in','dlg-in'].map(id=>document.getElementById(id)).find(e=>e&&!e.disabled);
  if(one)return tileMount(one);
  const tq=[...document.querySelectorAll('input[id^="tq"]')].filter(e=>!e.disabled&&tileInfo(e));
  tq.forEach(e=>{const I=tileInfo(e);if(I)e.inputMode=I.mode==='off'?'text':'none'});
