@@ -215,6 +215,17 @@ deinen Stand und das Ziel-Niveau (Standard: C2, jederzeit änderbar).
 - **Wächst mit:** Wenn im aktuellen Ordner nur noch drei Etappen offen sind, plant die KI
   automatisch den nächsten Ordner, mit deinem Fortschritt und deinen Schwachstellen.
 
+## Buchstaben-Kacheln für andere Schriften
+
+Für Russisch, Ukrainisch, Griechisch, Japanisch, Chinesisch, Koreanisch usw.: Wo du schreiben musst (Lernen, Test, Grammatik-Lücken, Hördiktat),
+liegen die Buchstaben des gesuchten Wortes gemischt als **Kacheln** unter dem Feld – antippen statt auf der fremden Tastatur suchen.
+- Unter jedem Buchstaben steht klein die Aussprache auf Deutsch (ш = sch, ц = z, ы = y …), abschaltbar mit **Aa**.
+- **+ Ablenker** legt ähnliche Buchstaben dazu (и/й, ш/щ, б/в …) – für die zweite Stufe.
+- **⌨** schaltet für diese Sprache auf die echte Tastatur um, **▦ Kacheln** holt sie zurück. Die Einstellung gilt je Sprache.
+- Lange Sätze im Hördiktat bekommen statt Kacheln eine Buchstabentafel mit dem ganzen Alphabet.
+- Die App zählt die gelegten Wörter und schlägt nach 30 Ablenker, nach 80 die Tastatur vor.
+- Sprachen mit lateinischer Schrift sind nicht betroffen.
+
 ## Buchkurs Schwedisch
 
 Sobald Schwedisch eine Lernsprache ist, liegt unter *Seekarte* der Lernpfad **„Schwedisch nach Lehrbuch“**. Er folgt dem Lehrbuch Lektion für Lektion
@@ -334,8 +345,8 @@ Beim ersten Mal fragt der Browser nach dem Mikrofon. Die Erkennung braucht Inter
 ## Aufbau des Codes
 
 - `index.html` – Gerüst, `style.css` – Aussehen
-- `01-grundlagen.js` … `15-buch-schwedisch.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
-  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen, Dialog, Buchkurs Schwedisch).
+- `01-grundlagen.js` … `16-kacheln.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
+  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen, Dialog, Buchkurs Schwedisch, Buchstaben-Kacheln).
   Die Dateien werden der Reihe nach geladen und teilen sich die globalen Namen.
 
 ## Updates

@@ -613,3 +613,19 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 .dlg-score .clock{font-size:2.4rem;font-weight:800;line-height:1;white-space:nowrap;flex-shrink:0}
 .dlg-rep-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .dlg-rep-row .wm{margin:0 0 2px}
+
+/* ---------- Buchstaben-Kacheln ---------- */
+.tiles{margin:10px 0 4px;display:flex;flex-direction:column;gap:8px}
+.tiles-bank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tile{min-width:46px;min-height:52px;padding:4px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:10px;background:var(--surface);color:var(--ink);
+ font-size:1.45rem;font-weight:600;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s,opacity .15s}
+.tile small{font-size:.62rem;font-weight:500;color:var(--muted);margin-top:2px;letter-spacing:.02em}
+.tile:active{transform:translateY(2px);border-bottom-width:1px}
+.tile:disabled{opacity:.18;cursor:default;transform:none}
+.tile-sp{min-width:72px;font-size:1rem}
+.tiles-pad .tile{min-width:40px;min-height:46px;font-size:1.2rem}
+.tiles-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tiles-sp{flex:1}
+.tile-ctl{min-height:40px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
+.tile-ctl.on{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}
+.tiles-off{align-items:flex-start}
