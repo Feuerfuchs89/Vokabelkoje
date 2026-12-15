@@ -16,7 +16,7 @@ function vSet(){
   ${aiOK()?mode('reader','Text lesen','Text einfügen oder erzeugen, Wörter antippen und übernehmen.',0):''}
   ${aiOK()?mode('talk','Gespräch üben',`Rollenspiel mit ${aiName()} in ${langName(targetLang(s))}, danach Auswertung.`,0):''}
   ${mode('dict','Hördiktat','Die App liest vor, du schreibst auf, was du hörst.',1)}
-  ${MIC_OK?mode('pron','Aussprache','Laut sprechen, die App zeigt, welche Wörter sie verstanden hat.',1):''}
+  ${typeof pronOK==='function'&&pronOK()?mode('pron','Aussprache','Wörter und Sätze nachsprechen, dich selbst hören und vergleichen, Problemwörter üben.',1):''}
   ${MIC_OK&&hasTTS?mode('hands','Freihändig','Die App fragt, du antwortest laut. Ohne aufs Handy zu schauen.',1,true):''}
  </nav>
  ${STANDALONE&&aiOK()&&!prefs.gemKey?`<p class="note">Für „Text lesen“, „Gespräch üben“ und KI-Karten richte einmal kostenlos Gemini ein. <button class="linkbtn" data-act="settings">Jetzt einrichten</button></p>`:''}

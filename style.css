@@ -629,3 +629,17 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 .tile-ctl{min-height:40px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
 .tile-ctl.on{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}
 .tiles-off{align-items:flex-start}
+.store-grid{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:baseline;margin:4px 0 12px}
+.store-grid b{text-align:right;white-space:nowrap}
+.store-grid small{font-weight:400;color:var(--muted)}
+
+/* ---------- Aussprachetrainer ---------- */
+.pr-bad{background:none;border:0;padding:0 1px;font:inherit;color:var(--bad,#c0392b);text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
+.pr-cmp{justify-content:center;margin-top:10px}
+.pr-word,.pr-fb{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.pr-word b{font-size:1.4rem}
+.pr-word .good{color:var(--ok,#1e8449);font-weight:600}
+.pr-stars{color:#e0a800;letter-spacing:2px;font-size:1.1rem;white-space:nowrap}
+.pr-tip{display:flex;gap:8px;align-items:flex-start}
+.pr-tip .chip{flex-shrink:0}
+.modes .mode[disabled]{opacity:.5}

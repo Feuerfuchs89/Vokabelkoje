@@ -170,7 +170,7 @@ const acts={
  'ls-tr':()=>listenTranslate(),'ls-cam':()=>{const i=$('#cam-in');if(i&&i.click)i.click()},
  'ph-add':b=>{const A=view.A,x=A.items&&A.items[+b.dataset.i];if(!x||x.added)return;const n=addCards(talkSet(A.lang),[{t:x.t,d:x.d,ex:x.ex}],true);x.added=true;save();toast(n?`„${x.t}“ ist jetzt in „Gesammelte Wörter“`:'Das Wort ist schon im Set');render()},
  'dc-say':()=>dictSay(false),'dc-slow':()=>dictSay(true),'dc-skip':()=>dictCheck(''),'dc-next':()=>{const X=view.X;X.i++;X.res=null;render();if(X.i<X.items.length)setTimeout(()=>dictSay(false),200)},
- 'pr-rec':()=>pronRec(),'pr-next':()=>{const X=view.X;stopListen();X.i++;X.res=null;X.listening=false;render()},
+
  yarn:()=>startYarn(activeLang()),'yarn-new':()=>yarnGen(),'ls-add':()=>addTr(view.A.res,view.A.lang),
  'pair':()=>startPair(),'pair-cancel':()=>{pairToken=null;go('home')},
  'pair-copy':async()=>{try{await navigator.clipboard.writeText(view.P.link);toast('Link kopiert')}catch(e){toast('Kopieren ging nicht – nimm „Teilen“')}},
@@ -191,7 +191,7 @@ const acts={
   toast(prefs.netMode==='offline'?'Offline lernen: keine KI, kein Abgleich, nur Gerätestimme und gespeicherte Gemini-Wörter. Spart Datenvolumen.':'Online lernen: KI, Abgleich und Gemini-Stimme sind an');if(prefs.netMode!=='offline'&&canSync())sync()},
  'net-set':b=>{prefs.netMode=b.dataset.v;savePrefs();render();if(prefs.netMode!=='offline'&&canSync())sync()},
  'pl-start':()=>preloadAudio(),'pl-stop':()=>{if(preload)preload=null},
- 'pl-clear':async()=>{await audioStoreClear();toast('Gespeicherte Stimmen gelöscht');render()},
+ 'pl-clear':async()=>{if(!confirm('Alle gespeicherten Gemini-Stimmen löschen? Sie werden bei Bedarf neu geholt.'))return;await audioStoreClear();toast('Gespeicherte Stimmen gelöscht');render()},
  'qs-ai':b=>starterAI(b.dataset.l),
  'qs-pack':b=>{const s=starterPack(b.dataset.l);toast(`Startpaket für ${langName(b.dataset.l)} angelegt`);go('set',{id:s.id})},
  'free-talk':()=>startFreeTalk(activeLang()),
@@ -262,3 +262,5 @@ render();
 if(canSync())setTimeout(sync,800);
 watchUpdates();
 checkPairLink();
+
+app.addEventListener('change',e=>{if(e.target&&e.target.id==='st-max'){prefs.audioMaxMB=+e.target.value;savePrefs();audioPrune().then(()=>{if(view.name==='voices')render()});toast(`Grenze: ${prefs.audioMaxMB} MB`)}});

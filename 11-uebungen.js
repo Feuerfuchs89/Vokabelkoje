@@ -97,8 +97,16 @@ function vVoices(){const used=[...new Set([activeLang()||'en-GB','de-DE',...db.s
   <span><b>Android:</b> Einstellungen → Text-in-Sprache → Google-Sprachausgabe → Sprachdaten installieren. Hochwertige Stimmen dort herunterladen.</span>
   <span><b>PC:</b> Im Browser Microsoft Edge gibt es sehr natürliche Stimmen mit „Online (Natural)“ im Namen.</span>
   <span><b>Claude-App:</b> In der Handy-App von Claude gibt es teils keine Stimme. Dann die Vokabelkoje im Browser öffnen.</span>
-  <span class="hint">Mit ★ sind die besonders natürlichen markiert. Die App nimmt automatisch die beste, die sie findet.</span></section></div>`;
- const pc=$('#pl-count');if(pc)audioStoreCount().then(n=>{const el=$('#pl-count');if(el)el.textContent=n})}
+  <span class="hint">Mit ★ sind die besonders natürlichen markiert. Die App nimmt automatisch die beste, die sie findet.</span></section>
+ <section class="panel"><h2>Speicher auf diesem Gerät</h2>
+  <div class="store-grid" id="st-info"><span>Wird berechnet …</span></div>
+  <label class="fld"><span>Gespeicherte Gemini-Stimmen höchstens</span><select id="st-max">${[20,50,100,250].map(v=>`<option value="${v}" ${audioMaxMB()===v?'selected':''}>${v} MB</option>`).join('')}</select></label>
+  <p class="hint">Ist die Grenze erreicht, werden die am längsten nicht gehörten Stimmen gelöscht und bei Bedarf neu geholt. Deine Sets und dein Lernstand sind davon nie betroffen.</p>
+  <button class="btn" data-act="pl-clear">Gespeicherte Stimmen löschen</button></section></div>`;
+ const pc=$('#pl-count');if(pc)audioStoreCount().then(n=>{const el=$('#pl-count');if(el)el.textContent=n});
+ if($('#st-info'))storageInfo().then(I=>{const el=$('#st-info');if(!el)return;
+  el.innerHTML=`<span>Sets, Lernstand, Dialoge</span><b>${fmtMB(I.data)}</b><span>Gemini-Stimmen (${I.audio.n})</span><b>${fmtMB(I.audio.bytes)} <small>von ${audioMaxMB()} MB</small></b>${I.total!=null?`<span>App insgesamt</span><b>${fmtMB(I.total)}</b>`:''}`;
+  const pc2=$('#pl-count');if(pc2)pc2.textContent=I.audio.n})}
 
 /* ---------- Anhören: freies Wort oder freier Satz ---------- */
 function startListen(){let L=activeLang();if(!L||L==='de-DE')L='en-GB';go('listen',{A:{lang:L,text:'',res:null,err:'',busy:false,hist:(prefs.listenHist||[]).filter(x=>x&&x.t)}})}

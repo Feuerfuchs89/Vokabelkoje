@@ -215,6 +215,18 @@ deinen Stand und das Ziel-Niveau (Standard: C2, jederzeit änderbar).
 - **Wächst mit:** Wenn im aktuellen Ordner nur noch drei Etappen offen sind, plant die KI
   automatisch den nächsten Ordner, mit deinem Fortschritt und deinen Schwachstellen.
 
+## Aussprachetrainer
+
+In jedem Set unter *Aussprache*: **Wörter**, **Sätze** (Beispielsätze des Sets plus Dialogzeilen derselben Sprache) oder **Problemwörter**.
+- Vorlage hören (auch 🐢 langsam), nachsprechen. Die Spracherkennung zeigt, welche Wörter verständlich waren (grün/rot).
+- Gleichzeitig wird aufgenommen: **▶ Ich** spielt dich ab, **🔁 Vorlage · Ich · Vorlage** zum direkten Vergleich.
+  Können Aufnahme und Erkennung auf einem Gerät nicht gleichzeitig, schaltet die App die Aufnahme ab (in den Einstellungen wieder an).
+- **Rote Wörter antippen** → das Wort langsam hören und einzeln nachsprechen.
+- **Problemwörter**: Sätze und Wörter, die nicht klappen, merkt sich die App je Sprache; nach zwei weiteren Treffern fliegen sie raus.
+- **🧑‍🏫 Lautcheck** (mit Gemini-Schlüssel, online): Gemini hört die Aufnahme und gibt bis zu 3 konkrete Lauttipps und eine Note 1–5.
+  Das ist eine Einschätzung der KI, keine Messung, und zählt zum Tageslimit.
+- Ohne Spracherkennung (z. B. Firefox): aufnehmen, anhören und selbst bewerten (👍/👎).
+
 ## Buchstaben-Kacheln für andere Schriften
 
 Für Russisch, Ukrainisch, Griechisch, Japanisch, Chinesisch, Koreanisch usw.: Wo du schreiben musst (Lernen, Test, Grammatik-Lücken, Hördiktat),
@@ -225,6 +237,13 @@ liegen die Buchstaben des gesuchten Wortes gemischt als **Kacheln** unter dem Fe
 - Lange Sätze im Hördiktat bekommen statt Kacheln eine Buchstabentafel mit dem ganzen Alphabet.
 - Die App zählt die gelegten Wörter und schlägt nach 30 Ablenker, nach 80 die Tastatur vor.
 - Sprachen mit lateinischer Schrift sind nicht betroffen.
+
+## Speicher auf dem Gerät
+
+Unter *Stimmen* zeigt „Speicher auf diesem Gerät“, was die App belegt: Sets/Lernstand/Dialoge (meist nur einige hundert KB), gespeicherte
+Gemini-Stimmen und die App insgesamt. Die Gemini-Stimmen sind der einzige große Posten – sie haben eine **Grenze** (20/50/100/250 MB,
+Standard 50 MB). Ist sie erreicht, gehen zuerst die am längsten nicht gehörten; sie werden bei Bedarf neu geholt. Neue Stimmen werden mit
+16 kHz gespeichert (ein Drittel kleiner, für Sprache gleich gut). „Wörter vorab laden“ hört an der Grenze auf.
 
 ## Aussprache-Korrekturen beim Vorlesen
 
@@ -353,8 +372,8 @@ Beim ersten Mal fragt der Browser nach dem Mikrofon. Die Erkennung braucht Inter
 ## Aufbau des Codes
 
 - `index.html` – Gerüst, `style.css` – Aussehen
-- `01-grundlagen.js` … `16-kacheln.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
-  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen, Dialog, Buchkurs Schwedisch, Buchstaben-Kacheln).
+- `01-grundlagen.js` … `17-aussprache.js` – die App in Themen aufgeteilt (Daten, Oberfläche, KI, Figuren,
+  Profile, Startseite, Lernen, KI-Werkzeuge, Niveau, Lernpfad, Übungen, Sicherung, Aktionen, Dialog, Buchkurs Schwedisch, Buchstaben-Kacheln, Aussprachetrainer).
   Die Dateien werden der Reihe nach geladen und teilen sich die globalen Namen.
 
 ## Updates

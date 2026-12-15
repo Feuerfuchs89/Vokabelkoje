@@ -160,21 +160,7 @@ function vDict(){const s=getSet(view.id),X=view.X,L=targetLang(s);let h=bar('set
  ${r?`<div class="fb ${r.ok?'ok':'no'}"><strong>${r.ok?'Richtig gehört':Math.round(r.M.score*100)+' % getroffen'}</strong>${wordLine(r.M,L,it.text)}${r.input?`<span class="hint">Du: ${esc(r.input)}</span>`:''}${it.de?`<span class="hint">${esc(it.de)}</span>`:''}</div><div class="row-between"><span></span><button class="btn primary" id="dc-next" data-act="dc-next">Weiter</button></div>`:''}</section>`;
  app.innerHTML=h;if(!r){const i=$('#dc-in');if(i&&i.focus)i.focus()}else{const b=$('#dc-next');if(b&&b.focus)b.focus()}}
 function dictCheck(input){const X=view.X,it=X.items[X.i];const M=wordMatch(it.text,input||'');const ok=M.score>=.999||(M.score>=.85&&dWords(it.text).length>=5);X.res={M,ok,input};if(ok)X.ok++;logAnswer();render()}
-function startPron(s){if(!MIC_OK)return toast('Spracherkennung gibt es in diesem Browser nicht');const items=practiceItems(s,10,true);if(!items.length)return toast('Dieses Set hat noch keine Karten');go('pron',{id:s.id,X:{items,i:0,res:null,ok:0,tries:0}})}
-function vPron(){const s=getSet(view.id),X=view.X,L=targetLang(s);let h=bar('set','Aussprache');
- if(X.i>=X.items.length){h+=`<section class="summary"><span class="label">Ergebnis</span><div class="clock" style="font-size:3rem">${X.ok} / ${X.items.length}</div><p class="muted">${X.ok/X.items.length>=.8?'Klingt richtig gut!':'Hör dir die Wörter öfter an und sprich sie langsam nach.'}</p><div class="stack"><button class="btn primary wide" data-act="mode" data-m="pron">Neue Runde</button><button class="btn wide" data-act="back" data-to="set">Zum Set</button></div></section>`;app.innerHTML=h;return}
- const it=X.items[X.i],r=X.res;
- h+=`<div class="prog"><span>${X.i+1} / ${X.items.length}</span><div class="pbar"><i style="width:${X.i/X.items.length*100}%"></i></div></div>
- <section class="q"><p class="label">Sprich das laut aus</p><div class="q-prompt"><div lang="${short(L)}">${r?wordLine(r.M,L):esc(it.text)}</div>${sayBtn(it.text,L)}</div>${it.de?`<p class="hint">${esc(it.de)}</p>`:''}
- <div class="pron-mic"><button class="btn primary big-mic ${X.listening?'listening':''}" data-act="pr-rec" aria-label="Jetzt sprechen">${ICON.mic}<span>${X.listening?'Ich höre zu …':r?'Nochmal sprechen':'Sprechen'}</span></button></div>
- ${r?`<div class="fb ${r.ok?'ok':'no'}"><strong>${r.ok?'Sehr gut verstanden':Math.round(r.M.score*100)+' % verstanden'}</strong><span class="hint">Verstanden: „${esc(r.heard)}“</span>${r.ok?'':'<span class="hint">Hör dir die Aussprache an und versuch es nochmal. Rot markierte Wörter hat die Erkennung nicht verstanden.</span>'}</div>
- <div class="row-between"><span></span><button class="btn ${r.ok?'primary':''}" data-act="pr-next">Weiter</button></div>`:''}</section>
- <p class="hint">Die Erkennung ist nicht perfekt, gerade bei Eigennamen. Sie zeigt dir aber gut, welche Wörter noch undeutlich klingen.</p>`;
- app.innerHTML=h}
-function pronRec(){const X=view.X,s=getSet(view.id),it=X.items[X.i];if(!it)return;X.listening=true;render();
- listen(targetLang(s),{quiet:true,onFinal:alts=>{const best=alts.map(a=>({a,M:wordMatch(it.text,a)})).sort((x,y)=>y.M.score-x.M.score)[0];const ok=best.M.score>=.8;
-   const first=!X.res;X.res={M:best.M,ok,heard:best.a};if(ok&&(first||!X.res.counted)){X.ok++;X.res.counted=true}X.tries++;logAnswer();X.listening=false;render()},
-  onNone:()=>{X.listening=false;render()}})}
+// Aussprachetrainer: siehe 17-aussprache.js
 
 /* ---------- Seemannsgarn ---------- */
 // Die Möwe spinnt eine kurze Geschichte aus deinen gelernten Wörtern, zum Mitlesen, Anhören und Nachschlagen
