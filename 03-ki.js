@@ -41,30 +41,61 @@ function aicSet(k,v){try{const c=aicAll();c[k]={v,t:Date.now()};const ks=Object.
 function fromCache(k,why){const v=k&&aicGet(k);if(v==null)return null;aiFromCache=true;toast(why==='offline'?'Offline: gespeicherte Fassung von früher geladen':'KI gerade nicht erreichbar: gespeicherte Fassung geladen');return v}
 const blobToB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
 async function shrink(file){try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}}
+// Tempo: Die großen Flash-Modelle „denken“ standardmäßig mittel lang – für Vokabel-Aufgaben reicht „low“ und spart Sekunden.
+// Lite-Modelle denken von Haus aus kaum. Lehnt ein Modell die Einstellung ab, merkt sich die App das und lässt sie weg.
+const isLite=m=>/lite/.test(m);
+function genCfg(m,json,fresh){const g=json?{responseMimeType:'application/json',temperature:fresh?.8:.4}:{temperature:.8};
+ if(!(prefs.noThink||{})[m]&&!isLite(m)){if(/gemini-[3-9]/.test(m))g.thinkingConfig={thinkingLevel:'low'};else if(/gemini-2\.5-flash/.test(m))g.thinkingConfig={thinkingBudget:0}}
+ return g}
+// Ein Versuch bei einem Modell. Ergebnis: {txt} | {skip:Meldung} | {fatal:AIError}
+async function gemTry(m,contents,json,fresh,ms,ext){
+ const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),ms):null;if(ext)ext.push(ac);
+ const send=cfg=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':prefs.gemKey},signal:ac?ac.signal:undefined,body:JSON.stringify({contents,generationConfig:cfg})});
+ let r,data={};
+ try{r=await send(genCfg(m,json,fresh));try{data=await r.json()}catch(e){}
+  if(r.status===400&&/think/i.test((data.error&&data.error.message)||'')){prefs.noThink={...(prefs.noThink||{}),[m]:true};savePrefs();r=await send(genCfg(m,json,fresh));data={};try{data=await r.json()}catch(e){}}}
+ catch(e){clearTimeout(tm);if(e&&e.name==='AbortError')return {skip:'Gemini antwortet gerade sehr langsam. Versuch es gleich nochmal.',abort:true};return {fatal:new AIError('Keine Verbindung zu Gemini. Bist du online?')}}
+ clearTimeout(tm);
+ if(r.ok){const c=data.candidates&&data.candidates[0];const txt=c&&c.content&&c.content.parts?c.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''):'';
+  if(txt.trim())return {txt};
+  if((data.promptFeedback&&data.promptFeedback.blockReason)||(c&&c.finishReason==='SAFETY'))return {fatal:new AIError('Gemini hat die Anfrage abgelehnt. Formulier sie etwas anders.')};
+  return {skip:'Gemini hat nichts geantwortet. Versuch es nochmal.'}}
+ const msg=(data.error&&data.error.message)||'';
+ if(/api.?key/i.test(msg)||r.status===401)return {fatal:new AIError('Der Gemini-Schlüssel ist ungültig. Prüf ihn in den Einstellungen.')};
+ if(r.status===429)return {skip:'Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Warte eine Minute oder versuch es morgen wieder.',limit:true};
+ if(r.status===404||r.status>=500)return {skip:'Gemini ist gerade überlastet. Versuch es gleich nochmal.'};
+ if(r.status===403)return {fatal:new AIError('Gemini erlaubt diesen Zugriff nicht. Prüf den Schlüssel in den Einstellungen.')};
+ return {fatal:new AIError('Gemini meldet einen Fehler: '+(msg||r.status))}}
+// Wie lange auf das Hauptmodell gewartet wird, bevor parallel ein schnelles Lite-Modell mitläuft
+const GEM_HEDGE=7000,GEM_FASTMODE=45*60*1000;
 async function gemini(turns,{json,image,fresh,timeout}){
  if(!prefs.gemKey)throw new AIError('NOKEY');
  const contents=[];turns.forEach(t=>{const role=t.role==='assistant'?'model':'user';const last=contents[contents.length-1];if(last&&last.role===role)last.parts[0].text+='\n\n'+t.content;else contents.push({role,parts:[{text:t.content}]})});
  if(image)contents[contents.length-1].parts.push({inline_data:{mime_type:image.type||'image/jpeg',data:await blobToB64(image)}});
- let models=[...new Set([prefs.gemModel.trim(),prefs.gemOk||'',...GEM_MODELS].filter(Boolean))];let last='Gemini ist gerade nicht erreichbar. Versuch es gleich nochmal.',found=false;
- for(let mi=0;mi<models.length;mi++){const m=models[mi];let r,data={};
+ let models=[...new Set([prefs.gemModel.trim(),prefs.gemOk||'',...GEM_MODELS].filter(Boolean))];
+ // An langsamen Tagen: eine Weile gleich mit dem Modell starten, das zuletzt schneller war
+ const fast=prefs.gemFast&&prefs.gemFastUntil>Date.now()&&!prefs.gemModel.trim()?prefs.gemFast:'';if(fast)models=[fast,...models.filter(x=>x!==fast)];
+ let last='Gemini ist gerade nicht erreichbar. Versuch es gleich nochmal.',found=false,limited=0;const tried=new Set();
+ const ms=timeout||45000;
+ for(let mi=0;mi<models.length;mi++){const m=models[mi];if(tried.has(m))continue;tried.add(m);
   if(mi===models.length-1&&!found){found=true;const more=(await textModels()).filter(x=>!models.includes(x)).slice(0,4);models.push(...more)}
-  // Hängt ein Modell (überlastet), nach einer Weile das nächste probieren
-  const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(()=>ac.abort(),timeout||70000):null;
-  try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':prefs.gemKey},signal:ac?ac.signal:undefined,
-   body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json',temperature:fresh?.8:.4}:{temperature:.8}})})}
-  catch(e){clearTimeout(tm);if(e&&e.name==='AbortError'){last='Gemini antwortet gerade sehr langsam. Versuch es gleich nochmal.';continue}throw new AIError('Keine Verbindung zu Gemini. Bist du online?')}
-  clearTimeout(tm);
-  try{data=await r.json()}catch(e){}
-  if(r.ok){const c=data.candidates&&data.candidates[0];const txt=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):'';
-   if(txt.trim()){if(prefs.gemOk!==m){prefs.gemOk=m;savePrefs()}return txt}
-   if((data.promptFeedback&&data.promptFeedback.blockReason)||(c&&c.finishReason==='SAFETY'))throw new AIError('Gemini hat die Anfrage abgelehnt. Formulier sie etwas anders.');
-   last='Gemini hat nichts geantwortet. Versuch es nochmal.';continue}
-  const msg=(data.error&&data.error.message)||'';
-  if(/api.?key/i.test(msg)||r.status===401)throw new AIError('Der Gemini-Schlüssel ist ungültig. Prüf ihn in den Einstellungen.');
-  if(r.status===429){last='Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Warte eine Minute oder versuch es morgen wieder.';continue}
-  if(r.status===404||r.status>=500){continue}
-  if(r.status===403)throw new AIError('Gemini erlaubt diesen Zugriff nicht. Prüf den Schlüssel in den Einstellungen.');
-  throw new AIError('Gemini meldet einen Fehler: '+(msg||r.status))}
+  const t0=Date.now(),acs=[];
+  const hedgeM=!image&&!isLite(m)?models.find(x=>isLite(x)&&!tried.has(x)):null;
+  const p1=gemTry(m,contents,json,fresh,ms,acs).then(r=>({...r,m}));
+  let res;
+  if(hedgeM){let timer;const wait=new Promise(r=>{timer=setTimeout(()=>r({hedge:true}),GEM_HEDGE)});
+   res=await Promise.race([p1,wait]);clearTimeout(timer);
+   if(res.hedge){tried.add(hedgeM);const p2=gemTry(hedgeM,contents,json,fresh,ms,acs).then(r=>({...r,m:hedgeM}));
+    // wer zuerst eine brauchbare Antwort liefert, gewinnt; der andere wird abgebrochen
+    res=await new Promise(done=>{let n=0,firstBad=null;const on=r=>{if(r.txt||r.fatal)return done(r);n++;firstBad=firstBad||r;if(n===2)done(firstBad)};p1.then(on);p2.then(on)})}}
+  else res=await p1;
+  acs.forEach(a=>{try{a&&a.abort()}catch(e){}});
+  if(res.txt){if(res.m===m&&m!==fast&&prefs.gemOk!==m)prefs.gemOk=m;
+   if(res.m!==m){prefs.gemFast=res.m;prefs.gemFastUntil=Date.now()+GEM_FASTMODE}
+   savePrefs();return res.txt}
+  if(res.fatal)throw res.fatal;
+  if(res.limit)limited++;last=res.skip||last}
+ if(limited)last='Das kostenlose Gemini-Kontingent ist gerade ausgeschöpft. Warte eine Minute oder versuch es morgen wieder.';
  throw new AIError(last)}
 const CLAUDE_ERR={not_granted:'Du hast der App die KI-Nutzung nicht erlaubt.',sampling_disabled:'Claude ist für dieses Konto nicht verfügbar.',rate_limited:'Gerade zu viele Anfragen. Versuch es gleich nochmal.',refused:'Die KI hat die Anfrage abgelehnt. Formulier sie etwas anders.',image_rejected:'Das Bild konnte nicht gelesen werden. Nimm ein anderes.',images_unavailable:'Fotos gehen in dieser Ansicht nicht.',invalid_json:'Die KI-Antwort war unvollständig. Versuch es nochmal.',session_expired:'Bitte melde dich neu bei Claude an.',empty_completion:'Die KI hat nichts geantwortet. Versuch es nochmal.'};
 let aiBusy=0;

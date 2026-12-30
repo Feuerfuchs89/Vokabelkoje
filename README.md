@@ -326,6 +326,8 @@ gibt es die Auswertung; neue Wörter landen im Set „Gesammelte Wörter“. Aus
 
 ## KI-Funktionen mit Gemini
 
+**Tempo:** Die App lässt Gemini nur kurz „nachdenken“ – das reicht für Vokabel-Aufgaben und spart Sekunden. Braucht das Hauptmodell länger als 7 Sekunden (an überlasteten Tagen), fragt die App parallel ein schnelles Lite-Modell, nimmt die erste Antwort und bleibt danach für eine Dreiviertelstunde beim schnelleren Modell.
+
 Unsaubere KI-Antworten (Text um das JSON, Code-Blöcke, Zeilenumbrüche, überzählige Kommas) repariert die App selbst.
 Klappt das nicht, fragt sie die KI genau einmal nach. Übungen, Abschluss-Checks und Einstufungstests werden gespeichert:
 Online gibt es immer frische Aufgaben, offline oder beim Tageslimit springt die zuletzt erzeugte Fassung ein.
