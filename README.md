@@ -351,6 +351,9 @@ Bei Lernpfaden bleibt erhalten, was auf irgendeinem Gerät geschafft wurde. Wäh
 
 Ohne Abgleich: Mit „Sicherung speichern“ eine Datei anlegen und auf dem anderen Gerät „Sicherung laden“.
 
+## Sonderzeichen (å ä ö …)
+Am Rechner erscheint unter jedem Eingabefeld in Schwedisch, Französisch, Spanisch usw. eine kleine Leiste mit den Sonderbuchstaben zum Anklicken. ⇧ schaltet auf Großbuchstaben (oder beim Klicken die Umschalttaste halten). Am Handy ist sie aus, weil die Tastatur die Buchstaben schon hat (lange auf a drücken). Unter Einstellungen → Aussehen: automatisch, immer oder aus.
+
 ## Ton und Anhören
 
 - Überall gibt es Lautsprecher-Knöpfe: einmal tippen zum Anhören, zweimal kurz hintereinander für langsam.

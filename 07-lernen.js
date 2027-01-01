@@ -49,7 +49,7 @@ function vEdit(){
    ${errHtml(d.aiErr)}
   </details>${aiOK()?'':'-->'}
   <details class="import"><summary>Liste einfügen</summary><p class="hint">Eine Karte pro Zeile: Begriff, Definition und optional ein Beispielsatz. Trenne mit Tab, Semikolon, „ - “ oder „=“. Exporte aus Quizlet passen direkt.</p><textarea id="f-import" rows="6" placeholder="bow;der Bug;The bow cuts through the waves.&#10;stern;das Heck"></textarea><button class="btn" data-act="import">Karten übernehmen</button></details>
-  <ol class="edit-rows">${d.cards.map((c,i)=>`<li class="edit-row"><span class="num">${i+1}</span><input id="r${c.id}t" class="t-in" data-i="${i}" data-f="t" value="${esc(c.t)}" placeholder="${langName(d.l1)}" aria-label="Begriff ${i+1}"><input id="r${c.id}d" class="d-in" data-i="${i}" data-f="d" value="${esc(c.d)}" placeholder="${langName(d.l2)}" aria-label="Definition ${i+1}"><button class="del" data-act="delrow" data-i="${i}" aria-label="Karte ${i+1} entfernen">×</button><input id="r${c.id}x" class="ex-in" data-i="${i}" data-f="ex" value="${esc(c.ex)}" placeholder="Beispielsatz (optional)" aria-label="Beispielsatz ${i+1}"></li>`).join('')}</ol>
+  <ol class="edit-rows">${d.cards.map((c,i)=>`<li class="edit-row"><span class="num">${i+1}</span><input id="r${c.id}t" lang="${short(d.l1)}" class="t-in" data-i="${i}" data-f="t" value="${esc(c.t)}" placeholder="${langName(d.l1)}" aria-label="Begriff ${i+1}"><input id="r${c.id}d" lang="${short(d.l2)}" class="d-in" data-i="${i}" data-f="d" value="${esc(c.d)}" placeholder="${langName(d.l2)}" aria-label="Definition ${i+1}"><button class="del" data-act="delrow" data-i="${i}" aria-label="Karte ${i+1} entfernen">×</button><input id="r${c.id}x" class="ex-in" data-i="${i}" data-f="ex" value="${esc(c.ex)}" placeholder="Beispielsatz (optional)" aria-label="Beispielsatz ${i+1}"></li>`).join('')}</ol>
   <button class="btn ghost wide" data-act="addrow">+ Karte hinzufügen</button>
   ${aiOK()&&d.cards.some(c=>c.t.trim()&&!(c.ex||'').trim())?`<button class="btn ghost wide" data-act="ai-ex" ${d.exBusy?'disabled':''}>${d.exBusy?'KI schreibt Beispielsätze …':'Fehlende Beispielsätze mit KI ergänzen'}</button>`:''}
   <div class="savebar"><button class="btn primary wide" data-act="saveset">Speichern</button></div>
@@ -158,8 +158,8 @@ function vQ(){
    :`<div class="fb no"><div class="row-between"><strong>${r.idk?'Kein Problem, merk dir:':'Noch nicht'}</strong>${sayBtn(answer,ansLang)}</div><span>Richtig ist: <span class="ans">${esc(answer)}</span></span>${r.input&&!r.idk?`<span class="muted">Deine Antwort: ${esc(r.input)}</span>`:''}${ex}</div>`;
   if(Q.editing){
    fb+=`<form class="inline-edit" id="q-edit" autocomplete="off"><span class="label">Karte korrigieren</span>
-   <input id="qe-t" value="${esc(c.t)}" aria-label="Begriff (${langName(s.l1)})" placeholder="${langName(s.l1)}">
-   <input id="qe-d" value="${esc(c.d)}" aria-label="Definition (${langName(s.l2)})" placeholder="${langName(s.l2)}">
+   <input id="qe-t" lang="${short(s.l1)}" value="${esc(c.t)}" aria-label="Begriff (${langName(s.l1)})" placeholder="${langName(s.l1)}">
+   <input id="qe-d" lang="${short(s.l2)}" value="${esc(c.d)}" aria-label="Definition (${langName(s.l2)})" placeholder="${langName(s.l2)}">
    <input id="qe-x" value="${esc(c.ex)}" aria-label="Beispielsatz" placeholder="Beispielsatz (optional)">
    <div class="btn-row"><button class="btn primary sm">Speichern</button><button type="button" class="btn sm" data-act="q-edit-cancel">Abbrechen</button></div></form>`;
   }
