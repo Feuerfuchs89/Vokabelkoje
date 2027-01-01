@@ -1,7 +1,7 @@
 // Vokabelkoje – oberflaeche
 /* ---------- Ansicht & Navigation ---------- */
 let view={name:'home'}, timer=null, starOnly={};
-const getSet=id=>db.sets.find(s=>s.id===id);
+const getSet=id=>typeof id==='string'&&id.startsWith('grp:')&&typeof groupSet==='function'?groupSet(id):db.sets.find(s=>s.id===id);
 const card=(s,id)=>s&&s.cards.find(c=>c.id===id);
 const pool=s=>starOnly[s.id]?s.cards.filter(c=>c.star):s.cards;
 function go(name,p={}){if(typeof lupeClose==='function')lupeClose();if(name==='home'&&!p.tab)p.tab=lastTab;clearInterval(timer);if(typeof stopGull==='function')stopGull();timer=null;stopListen();if(view.H)view.H.stopped=true;releaseWake();stopSpeak();

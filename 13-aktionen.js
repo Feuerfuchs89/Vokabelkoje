@@ -20,6 +20,8 @@ const acts={
  'review-all':()=>startReview(allDue(),'home'),
  'review-set':()=>{const s=getSet(view.id);startReview(dueItems(s,pool(s)),'set',s.id)},
  mini:()=>startMini(),
+ 'weak-set':()=>{const s=getSet(view.id);if(s)startWeak(weakItems([s]),'set',s.id)},
+ 'weak-all':()=>startWeak(weakItems(allLangSets()),'home'),
  week:()=>go('week'),crew:()=>{go('crew',{C:{}});if(db.crew.share&&!db.crew.gist)crewPublish()},
  'week-hide':()=>{prefs.weekSeen=curWeek();savePrefs();render()},
  'week-chat':()=>startGullChat(wobList(activeLang()).slice(0,4).map(({s,c})=>termOf(s,c))),

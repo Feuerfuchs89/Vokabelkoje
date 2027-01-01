@@ -6,7 +6,9 @@ function vSet(){
  const mode=(m,t,txt,min,wide)=>`<button class="mode ${wide?'wide':''}" data-act="mode" data-m="${m}" ${n<min?'disabled':''}>${ICON[m]}<b>${t}</b><span>${n<min?`Braucht mindestens ${min} Karten`:txt}</span></button>`;
  app.innerHTML=bar(s.course?'unit':'home')+`
  <section class="set-head"><h1>${esc(s.title)}</h1><p class="muted">${s.cards.length} Begriffe · ${langName(s.l1)} ↔ ${langName(s.l2)}</p>${faecher(s)}
- ${d?`<button class="btn primary wide" data-act="review-set">${d} ${d===1?'Begriff':'Begriffe'} fällig: jetzt wiederholen</button>`:''}</section>
+ ${d?`<button class="btn primary wide" data-act="review-set">${d} ${d===1?'Begriff':'Begriffe'} fällig: jetzt wiederholen</button>`:''}
+ ${(()=>{const w=weakItems([s],99).length;return w?`<button class="btn wide weak-btn" data-act="weak-set"><span aria-hidden="true">🎯</span> Schwächste ${Math.min(w,10)} in diesem Set üben</button>`:''})()}
+ ${s.group?`<p class="hint">Dieses Set zeigt die Wörter aller Etappen der Lektion. Bearbeiten kannst du sie in der jeweiligen Etappe.</p>`:''}</section>
  ${starN?`<div class="tools" style="justify-content:flex-start"><button class="chip ${starOnly[s.id]?'on':''}" data-act="star-only" aria-pressed="${!!starOnly[s.id]}">Nur markierte üben (${starN})</button></div>`:''}
  <nav class="modes" aria-label="Übungsarten">
   ${mode('learn','Lernen','Erst ankreuzen, dann schreiben. Danach kommt das Wort in den Wiederholplan.',1)}
@@ -20,11 +22,11 @@ function vSet(){
   ${MIC_OK&&hasTTS?mode('hands','Freihändig','Die App fragt, du antwortest laut. Ohne aufs Handy zu schauen.',1,true):''}
  </nav>
  ${STANDALONE&&aiOK()&&!prefs.gemKey?`<p class="note">Für „Text lesen“, „Gespräch üben“ und KI-Karten richte einmal kostenlos Gemini ein. <button class="linkbtn" data-act="settings">Jetzt einrichten</button></p>`:''}
- <section class="stack"><div class="list-head"><h2>Begriffe</h2><button class="btn sm" data-act="edit">Bearbeiten</button></div>
+ <section class="stack"><div class="list-head"><h2>Begriffe</h2>${s.group?'':'<button class="btn sm" data-act="edit">Bearbeiten</button>'}</div>
  <div class="terms">${s.cards.map(c=>`<div class="term-row">${starBtn(c)}<div class="tr-t">${sayBtn(c.t,s.l1)}<span>${esc(c.t)}</span></div><div class="tr-d">${esc(c.d)}</div>${pill(c)}${c.ex?`<div class="tr-ex">${esc(c.ex)}</div>`:''}</div>`).join('')||'<div class="term-row"><span class="muted" style="grid-column:1/-1">Noch keine Karten.</span></div>'}</div></section>
  ${view.exportText?`<textarea class="export" id="export" readonly>${esc(exportText(s))}</textarea>`:''}
  ${view.confirm?`<div class="confirm"><span>Set „${esc(s.title)}“ wirklich löschen?</span><button class="btn danger sm" data-act="del-yes">Löschen</button><button class="btn sm" data-act="del-no">Abbrechen</button></div>`:
- `<div class="danger-zone"><button class="btn sm" data-act="copy">Liste kopieren</button><button class="btn sm" data-act="reset">Fortschritt zurücksetzen</button><button class="btn danger sm" data-act="del">Set löschen</button></div>`}`;
+ `<div class="danger-zone"><button class="btn sm" data-act="copy">Liste kopieren</button><button class="btn sm" data-act="reset">Fortschritt zurücksetzen</button>${s.group?'':'<button class="btn danger sm" data-act="del">Set löschen</button>'}</div>`}`;
  if(view.exportText){const t=$('#export');t.focus();t.select()}
 }
 const exportText=s=>s.cards.map(c=>[c.t,c.d,c.ex].filter((x,i)=>i<2||x).join('\t')).join('\n');
@@ -125,7 +127,7 @@ function vQ(){
   }else if(Q.kind==='watch'){vWatchDone(Q)}else{
    const dues=Q.session.map(it=>card(getSet(it.sid),it.cid)).filter(Boolean).map(c=>c.due);
    const next=allDue().length?0:Math.min(...db.sets.flatMap(s=>s.cards.filter(c=>c.lv>=1).map(c=>c.due)),Infinity);
-   app.innerHTML=bar(view.back,backTitle)+`<section class="summary"><h1>${Q.mini?'Mini-Wache geschafft':'Wiederholung geschafft'}</h1>${Q.mini?`<p class="muted">${esc(gullName())}: „${pickDay(['Kurz und knackig – so bleibt’s hängen.','Eine Minute, fünf Wörter. Läuft!','Kleine Häppchen, großer Fang.'])}“ Am besten heute noch ein-, zweimal zwischendurch.</p>`:''}
+   app.innerHTML=bar(view.back,backTitle)+`<section class="summary"><h1>${Q.mini?'Mini-Wache geschafft':Q.weak?'Schwächste Wörter geübt':'Wiederholung geschafft'}</h1>${Q.mini?`<p class="muted">${esc(gullName())}: „${pickDay(['Kurz und knackig – so bleibt’s hängen.','Eine Minute, fünf Wörter. Läuft!','Kleine Häppchen, großer Fang.'])}“ Am besten heute noch ein-, zweimal zwischendurch.</p>`:''}
    <div class="big-nums"><div><b class="g">${Q.done}</b><span>wiederholt</span></div><div><b class="r">${Q.failed.size}</b><span>mit Fehler</span></div></div>
    <p class="muted">${Q.failed.size?'Begriffe mit Fehler fangen wieder in Fach 1 an und kommen morgen nochmal. ':''}${next&&next<Infinity?`Nächste Wiederholung: ${relDay(next)}.`:''}</p>
    <button class="btn primary wide" data-act="back" data-to="${view.back}">Fertig</button></section>`;

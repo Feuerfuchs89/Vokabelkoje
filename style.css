@@ -649,3 +649,5 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 .charkey:hover{border-color:var(--accent);color:var(--accent)}
 .charkey:active{transform:translateY(1px);border-bottom-width:2px}
 .charkey.shift{font-size:1rem;color:var(--muted)}.charkey.shift.on{background:var(--accent);border-color:var(--accent);color:#fff}
+/* Schwächste üben */
+.weak-btn{justify-content:center;gap:8px;margin-top:8px}

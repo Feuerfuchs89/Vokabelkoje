@@ -351,6 +351,11 @@ Bei Lernpfaden bleibt erhalten, was auf irgendeinem Gerät geschafft wurde. Wäh
 
 Ohne Abgleich: Mit „Sicherung speichern“ eine Datei anlegen und auf dem anderen Gerät „Sicherung laden“.
 
+## Lektions-Sets und „Schwächste üben“
+Unter „Sets“ stehen oben die Wörter deiner Lernpfade als Sets – beim Buchkurs Schwedisch eins je Lektion (alle Etappen der Lektion zusammen). Es sind dieselben Karten wie in den Etappen: was du hier übst, zählt auch dort. Bearbeiten geht weiter in der Etappe.
+- **Schwächste in diesem Set üben:** in jedem Set – die bis zu 10 unsichersten Wörter (wackelig, frisch gelernt, fällig).
+- **Schwächste aus allen Sets üben:** oben im Tab „Sets“ – über alle Sets der aktuellen Sprache, eigene und Lektionen.
+
 ## Sonderzeichen (å ä ö …)
 Am Rechner erscheint unter jedem Eingabefeld in Schwedisch, Französisch, Spanisch usw. eine kleine Leiste mit den Sonderbuchstaben zum Anklicken. ⇧ schaltet auf Großbuchstaben (oder beim Klicken die Umschalttaste halten). Am Handy ist sie aus, weil die Tastatur die Buchstaben schon hat (lange auf a drücken). Unter Einstellungen → Aussehen: automatisch, immer oder aus.
 
