@@ -237,9 +237,13 @@ function hfListen(){const H=view.H,s=getSet(view.id),c=card(s,H.items[0]),{ansLa
  listen(ansLang,{quiet:true,
   onInterim:t=>{if(H.stopped)return;H.heard=t;hfSet()},
   onFinal:alts=>{if(H.stopped||H.state!=='listen')return;hfJudge(alts)},
-  onNone:fatal=>{if(H.stopped||H.state!=='listen')return;
-   if(fatal){H.state='paused';H.msg='Mikrofon nicht verfügbar. Prüfe die Browser-Erlaubnis.';render();return}
-   H.misses++;if(H.misses>=2){H.misses=0;H.state='paused';H.msg='Nichts gehört. Pausiert.';render()}else hfAsk()}})}
+  onNone:(fatal,err)=>{if(H.stopped||H.state!=='listen')return;
+   if(fatal){H.state='paused';H.msg=err==='network'?'Die Spracherkennung braucht Internet.':'Mikrofon nicht verfügbar. Prüfe die Browser-Erlaubnis.';render();return}
+   if(err==='audio-capture'){H.state='paused';H.msg='Das Mikrofon ist gerade belegt (z. B. von einer anderen App). Tipp auf Fortsetzen.';render();return}
+   // „nichts gehört“: einmal still nochmal zuhören, dann die Frage wiederholen, erst danach pausieren
+   H.misses++;if(H.misses===1){setTimeout(()=>{if(!H.stopped&&H.state==='listen')hfListen()},200);return}
+   if(H.misses===2)return hfAsk();
+   H.misses=0;H.state='paused';H.msg='Nichts gehört. Pausiert.'+(err&&err!=='no-speech'?` (${err})`:'');render()}})}
 function hfJudge(alts){const H=view.H,s=getSet(view.id),c=card(s,H.items[0]),{answer,ansLang}=dirOf(s,c);
  H.misses=0;const J=speechJudge(alts,answer),idk=!J.ok&&alts.some(isIdk),ok=J.ok;
  // knapp daneben: vermutlich verhört – einmal nachfragen statt falsch werten

@@ -282,14 +282,18 @@ function listen(lang,{btn,onFinal,onInterim,onNone,quiet}={}){
  if(!SR){toast('Spracherkennung gibt es in diesem Browser nicht');return}
  if(rec){stopListen();return}
  stopSpeak();
- const r=new SR();rec=r;let got=false,fatal=false;r.lang=lang;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+ const r=new SR();rec=r;let got=false,fatal=false,err='';r.lang=lang;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
  if(btn)btn.classList.add('listening');
  r.onresult=e=>{const res=e.results[e.results.length-1];const alts=[...res].map(a=>a.transcript.trim()).filter(Boolean);if(!alts.length)return;
   if(res.isFinal){got=true;onFinal&&onFinal(alts)}else onInterim&&onInterim(alts[0])};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatal=true;toast('Mikrofon ist blockiert. Erlaube es in den Browser-Einstellungen.')}
+ r.onerror=e=>{err=e.error||'';if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatal=true;toast('Mikrofon ist blockiert. Erlaube es in den Browser-Einstellungen.')}
   else if(e.error==='network'){fatal=true;toast('Spracherkennung braucht eine Internetverbindung.')}
   else if(e.error==='no-speech'){if(!quiet)toast('Nichts gehört. Tipp nochmal aufs Mikrofon.')}
-  else if(e.error!=='aborted')toast('Spracherkennung hat nicht geklappt')};
- r.onend=()=>{if(rec===r)rec=null;if(btn)btn.classList.remove('listening');if(!got&&onNone)onNone(fatal)};
- try{r.start()}catch(e){rec=null;if(btn)btn.classList.remove('listening');toast('Spracherkennung konnte nicht starten');if(onNone)onNone(true)}
+  else if(e.error==='audio-capture'){if(!quiet)toast('Das Mikrofon ist gerade belegt. Schließ andere Apps, die es nutzen, und versuch es nochmal.')}
+  else if(e.error!=='aborted'&&!quiet)toast('Spracherkennung hat nicht geklappt ('+e.error+')')};
+ r.onend=()=>{if(rec===r)rec=null;if(btn)btn.classList.remove('listening');if(!got&&onNone)onNone(fatal,err)};
+ const start=()=>{if(rec!==r)return;try{r.start()}catch(e){rec=null;if(btn)btn.classList.remove('listening');toast('Spracherkennung konnte nicht starten');if(onNone)onNone(true,'start')}};
+ // Android: Solange die Web-Audio-Wiedergabe (Gemini-Stimme) aktiv ist, hört die Spracherkennung oft nichts.
+ // Darum die Wiedergabe vor dem Zuhören kurz schlafen legen; beim nächsten Vorlesen wacht sie von selbst wieder auf.
+ if(typeof actx!=='undefined'&&actx&&actx.state==='running'){try{actx.suspend().then(()=>setTimeout(start,150),()=>start())}catch(e){start()}}else start()
 }
