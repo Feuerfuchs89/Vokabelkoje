@@ -651,3 +651,11 @@ a.btn{text-decoration:none;text-align:center;justify-content:center;box-sizing:b
 .charkey.shift{font-size:1rem;color:var(--muted)}.charkey.shift.on{background:var(--accent);border-color:var(--accent);color:#fff}
 /* Schwächste üben */
 .weak-btn{justify-content:center;gap:8px;margin-top:8px}
+/* Satz-Training */
+.sz-listen{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.sz-listen .say{width:56px;height:56px}
+.sz-de{font-style:italic;color:var(--muted)}
+.sz-line{min-height:58px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border:2px dashed var(--line);border-radius:12px;margin:6px 0 10px}
+.sz-line.ok{border-style:solid;border-color:var(--good)}.sz-line.no{border-style:solid;border-color:var(--bad)}
+.sz-bank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.sz-tile{min-height:42px;padding:6px 12px;border:1px solid var(--line);border-bottom-width:3px;border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.sz-tile.on{background:var(--soft);border-color:var(--accent)}.sz-tile:disabled:not(.on){opacity:.3;cursor:default}

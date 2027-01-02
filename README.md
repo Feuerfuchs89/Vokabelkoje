@@ -158,8 +158,11 @@ Portugiesisch, Kroatisch, Polnisch.
 ## So lernt die App mit dir
 
 - **Lernen:** Neue Wörter erst ankreuzen, dann schreiben. Wer beides richtig hat, kommt in Fach 1.
-- **Wiederholen:** Fach 1 kommt nach 1 Tag wieder, dann 3, 7, 14, 30, 60 und 120 Tage.
-  Ein Fehler schickt das Wort zurück in Fach 1. Auf der Startseite steht, was heute fällig ist.
+- **Wiederholen (SM-2, wie Anki):** Jedes Wort hat seinen eigenen Abstand. Nach dem Lernen kommt es nach 1 Tag, dann nach 3 Tagen, danach wächst der Abstand je nach Antwort:
+  schnell und richtig → große Sprünge (z. B. 8, 20, 50 Tage), mit Hilfe, knapp oder langsam → kleine Sprünge, falsch → morgen wieder.
+  Leichte Wörter stören so kaum noch, schwere kommen öfter. Die Fächer 1–7 zeigen weiter grob den Stand. Alte Fortschritte werden übernommen.
+  Auf der Startseite steht, was heute fällig ist.
+- **Satz-Training:** Im Set (z. B. einer Buch-Lektion) ganze Sätze üben – wie bei Astrid in Birka: Satz hören und aus Wortkacheln bauen, Bedeutung wählen oder einen deutschen Satz auf Schwedisch zusammensetzen. Sätze kommen aus Lektion, Dialogen und Beispielsätzen. Fällige Wörter im Satz zählen bei richtiger Antwort als wiederholt.
 - **Freihändig:** Die App liest vor, du antwortest laut. „Weiß nicht“ sagen geht auch.
 - **Tagesziel und Serie:** Zählt jede Antwort. Das Ziel stellst du unter „Einstellungen“ ein.
 - **Andersrum:** Sitzt ein Wort (ab Fach 2), fragt die App es zusätzlich in der anderen Richtung ab – dann antwortest du selbst in der Fremdsprache. Diese Richtung hat einen eigenen Fach-Stand.

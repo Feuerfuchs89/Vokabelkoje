@@ -19,6 +19,7 @@ function vSet(){
   ${aiOK()?mode('talk','Gespräch üben',`Rollenspiel mit ${aiName()} in ${langName(targetLang(s))}, danach Auswertung.`,0):''}
   ${mode('dict','Hördiktat','Die App liest vor, du schreibst auf, was du hörst.',1)}
   ${typeof pronOK==='function'&&pronOK()?mode('pron','Aussprache','Wörter und Sätze nachsprechen, dich selbst hören und vergleichen, Problemwörter üben.',1):''}
+  ${satzModeBtn(s)}
   ${MIC_OK&&hasTTS?mode('hands','Freihändig','Die App fragt, du antwortest laut. Ohne aufs Handy zu schauen.',1,true):''}
  </nav>
  ${STANDALONE&&aiOK()&&!prefs.gemKey?`<p class="note">Für „Text lesen“, „Gespräch üben“ und KI-Karten richte einmal kostenlos Gemini ein. <button class="linkbtn" data-act="settings">Jetzt einrichten</button></p>`:''}
@@ -185,12 +186,12 @@ function qAnswerOf(Q){const s=getSet(Q.cur.sid),c=card(s,Q.cur.cid),d=dirOf(s,c,
 function qCheck(Q,v){const a=qAnswerOf(Q);let r=check(v,a.answer);if(r<=0&&a.alt&&check(v,a.alt)>0)r=1;return r}
 function qAnswer(res){const Q=view.Q,s=getSet(Q.cur.sid),c=card(s,Q.cur.cid);Q.res=res;logAnswer();
  // Wackel-Wert nur beim ersten Versuch je Karte und nur für Karten, die schon im Wiederholplan sind
- Q.seen=Q.seen||new Set();if(!Q.seen.has(qKey(Q.cur))){Q.seen.add(qKey(Q.cur));if(Q.kind!=='learn'&&!Q.cur.isNew&&!Q.cur.rev&&c.lv>=1)wobble(c,res,Date.now()-(Q.shownAt||Date.now()))}if(Q.kind==='watch')Q.anim=res.ok?'hit':'miss';
+ Q.seen=Q.seen||new Set();if(!Q.seen.has(qKey(Q.cur))){Q.seen.add(qKey(Q.cur));res.ms=Date.now()-(Q.shownAt||Date.now());if(Q.kind!=='learn'&&!Q.cur.isNew&&!Q.cur.rev&&c.lv>=1)wobble(c,res,Date.now()-(Q.shownAt||Date.now()))}if(Q.kind==='watch')Q.anim=res.ok?'hit':'miss';
  if((Q.kind==='review'||(Q.kind==='watch'&&!Q.cur.isNew))&&!res.ok&&!Q.failed.has(qKey(Q.cur))){Q.failed.add(qKey(Q.cur));res.addedFail=true}
  Q.speaking=prefs.auto&&(hasTTS||cloudOK());render();
  if(Q.speaking){const{answer,ansLang}=qAnswerOf(Q);speak(Q.type==='cloze'&&Q.cloze?Q.cloze.full:answer,ansLang,()=>{if(view.Q!==Q||Q.res!==res)return;Q.speaking=false;const b=$('#q-next');if(b){b.disabled=false;b.textContent='Weiter';if(!Q.editing)b.focus()}})}}
 function qNext(){const Q=view.Q;if(!Q.res)return;const it=Q.items.shift(),c=card(getSet(it.sid),it.cid);
- if(c){const lm=Q.kind==='learn'||(Q.kind==='watch'&&it.isNew);const again=it.rev?gradeRev(c,Q.res.ok,Q.failed.has(qKey(it))):lm?gradeLearn(c,Q.res.ok):gradeReview(c,Q.res.ok,Q.failed.has(qKey(it)));
+ if(c){const lm=Q.kind==='learn'||(Q.kind==='watch'&&it.isNew);const fl=Q.failed.has(qKey(it)),q=quality(Q.res.ok,fl,Q.res,Q.res.ms||0);const again=it.rev?gradeRev(c,Q.res.ok,fl,q):lm?gradeLearn(c,Q.res.ok):gradeReview(c,Q.res.ok,fl,q);
   if(again)Q.items.splice(Math.min(Q.res.ok?3:2,Q.items.length),0,it);else if(Q.kind!=='learn')Q.done++}
  db.fresh=false;save();Q.cur=null;Q.res=null;Q.speaking=false;render()}
 function answerMc(i){const Q=view.Q;if(Q.res||Q.type!=='mc')return;const s=getSet(Q.cur.sid),c=card(s,Q.cur.cid);qAnswer({ok:Q.opts[i]===dirOf(s,c,itDir(Q.cur)).answer,pick:i})}
@@ -250,7 +251,7 @@ function hfJudge(alts){const H=view.H,s=getSet(view.id),c=card(s,H.items[0]),{an
  if(!ok&&!idk&&J.close&&!H.retried){H.retried=true;H.heard=J.said;H.state='speak';H.msg='Nicht ganz verstanden – nochmal, bitte.';render();
   speak('Nicht ganz verstanden. Nochmal, bitte.','de-DE',()=>{if(H.stopped||H.state!=='speak')return;setTimeout(()=>{if(!H.stopped&&H.state==='speak')hfListen()},250)},false,hfVoice());return}
  H.heard=ok?J.said:alts[0];H.state='feedback';H.lastOk=ok;logAnswer();
- let again;if(c.lv>=1){if(!ok)H.failed.add(c.id);again=gradeReview(c,ok,H.failed.has(c.id))}else again=gradeLearn(c,ok);
+ let again;if(c.lv>=1){if(!ok)H.failed.add(c.id);again=gradeReview(c,ok,H.failed.has(c.id),quality(ok,H.failed.has(c.id),{exact:!!J.exact,close:!J.exact&&ok}))}else again=gradeLearn(c,ok);
  H.items.shift();if(again)H.items.splice(Math.min(ok?3:2,H.items.length),0,c.id);
  ok?H.ok++:H.no++;db.fresh=false;save();
  H.msg=ok?(J.exact?'Richtig':`Richtig (verstanden: „${J.said}“)`):`Richtig ist: ${answer}`;render();

@@ -100,11 +100,27 @@ function relDay(t){const d=Math.round((dayStart(t)-dayStart())/DAY);return d<=0?
 function ago(t){const m=Math.round((now()-t)/6e4);return m<1?'gerade eben':m<60?`vor ${m} Min.`:m<1440?`vor ${Math.round(m/60)} Std.`:`am ${new Date(t).toLocaleDateString('de-DE')}`}
 
 /* Lernstand bewerten. Rückgabe: true = in dieser Runde nochmal fragen */
-function gradeLearn(c,ok){touch(c);if(ok){c.m=(c.m||0)+1;if(c.m>=2){c.lv=1;c.due=sched(1);if(!c.ls)c.ls=now();return false}return true}c.m=0;return true}
+/* ---------- Wiederholplan nach SM-2 ----------
+ Jede Karte (und ihre Gegenrichtung c.r) hat einen eigenen Abstand iv (Tage) und einen Leichtigkeits-Faktor ef.
+ Sicher und flott gewusst → Abstand wächst stark, knapp/langsam → wächst weniger, falsch → morgen wieder.
+ c.lv (das „Fach“) wird aus dem Abstand abgeleitet, damit Anzeige, Wachen und alles andere weiter funktionieren. */
+const EF0=2.5,EFMIN=1.3;
+const lvOfIv=iv=>iv<2?1:iv<5?2:iv<10?3:iv<21?4:iv<45?5:iv<90?6:7;
+function smInit(o){if(o.ef==null){o.ef=EF0;o.iv=INT[Math.min(Math.max(o.lv||1,1),INT.length-1)]||1;o.n=Math.max(0,(o.lv||1)-1)}}
+// q: 5 sicher & flott · 4 richtig · 3 knapp/langsam/mit Hinweis · 2 nach Fehler in derselben Runde · 0 falsch
+function sm2(o,q,hold){smInit(o);
+ if(q<3){o.n=0;o.iv=1;o.ef=Math.max(EFMIN,o.ef-.2)}
+ else{const next=o.n===0?1:o.n===1?3:Math.round(o.iv*o.ef*(q===3?.8:1));
+  o.iv=hold?Math.min(Math.max(1,o.iv),next):Math.max(o.iv+1,next);o.n++;
+  o.ef=Math.max(EFMIN,o.ef+(.1-(5-q)*(.08+(5-q)*.02)))}
+ o.iv=Math.min(o.iv,365);o.lv=Math.min(lvOfIv(o.iv),INT.length-1);o.due=dayStart()+o.iv*DAY+3*36e5}
+const quality=(ok,failed,res={},ms=0)=>!ok?0:failed?2:res.hint||res.close||ms>12000?3:res.exact===false?4:ms&&ms<6000?5:4;
+function gradeLearn(c,ok){touch(c);if(ok){c.m=(c.m||0)+1;if(c.m>=2){c.lv=1;c.ef=EF0;c.iv=1;c.n=1;c.due=sched(1);if(!c.ls)c.ls=now();return false}return true}c.m=0;return true}
 // Wackelige Karten steigen nicht ins nächste Fach, bis sie wieder sicher sitzen
-function gradeReview(c,ok,failed){touch(c);if(ok){c.lv=failed?1:isWob(c)&&c.lv>=2?c.lv:Math.min(c.lv+1,INT.length-1);c.due=sched(c.lv);
-  if(!c.r&&c.lv>=2)c.r={lv:1,due:now()}; // sitzt: ab jetzt auch andersherum
-  return false}return true}
-function gradeRev(c,ok,failed){touch(c);const r=c.r||(c.r={lv:1,due:0});if(ok){r.lv=failed?1:Math.min(r.lv+1,INT.length-1);r.due=sched(r.lv);return false}return true}
+function gradeReview(c,ok,failed,q){touch(c);if(ok){sm2(c,q!=null?q:quality(ok,failed),isWob(c)&&c.lv>=2);
+  if(!c.r&&c.lv>=2)c.r={lv:1,due:now(),ef:EF0,iv:1,n:0}; // sitzt: ab jetzt auch andersherum
+  return false}
+ sm2(c,0);return true}
+function gradeRev(c,ok,failed,q){touch(c);const r=c.r||(c.r={lv:1,due:0});if(ok){sm2(r,q!=null?q:quality(ok,failed));return false}sm2(r,0);return true}
 // Wackel-Wert: Fehler und Lösungshilfe +2, knapp oder langsam +1, sicher und flott −1
 function wobble(c,res,ms){let w=c.wob||0;if(!res.ok)w+=2;else if(res.hint||ms>12000)w+=1;else w-=1;c.wob=Math.max(0,Math.min(6,w))}

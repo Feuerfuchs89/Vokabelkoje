@@ -68,7 +68,7 @@ $('#file-in').addEventListener('change',async e=>{const f=e.target.files[0];e.ta
 $('#cam-in').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&view.name==='listen')photoWhat(f)});
 $('#img-in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||view.name!=='edit')return;
  view.draft.aiImg=await shrink(f);view.draft.aiOpen=true;render();toast('Foto ausgewählt. Tippe auf „Karten erzeugen“.')});
-const PROG=['m','lv','due','star','u','r','wob','ls'];
+const PROG=['m','lv','due','star','u','r','wob','ls','ef','iv','n'];
 function mergeSet(x,y){const [n,o]=(x.upd||0)>=(y.upd||0)?[x,y]:[y,x];const om=new Map(o.cards.map(c=>[c.id,c]));
  const cards=n.cards.map(c=>{const d=om.get(c.id);if(d&&(d.u||0)>(c.u||0)){const r={...c};PROG.forEach(k=>r[k]=d[k]);return r}return c});
  const bests=[x.best,y.best].filter(Boolean);return {...n,cards,best:bests.length?Math.min(...bests):null}}
